@@ -21,6 +21,9 @@ joseph_copilot/strategy.py
 keywords/public-boundary.txt
 pyproject.toml
 skills/joseph-copilot/SKILL.md
+skills/joseph-copilot/lesson.md
+skills/joseph-copilot/evaluation.md
+skills/joseph-copilot/data.md
 tests/test_cli.py
 tests/test_evaluate.py
 tests/test_evaluation_factor.py
