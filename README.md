@@ -77,6 +77,14 @@ When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Confirm it belongs to the same series before
 relying on it.
 
+## Contributing
+
+Run `python3 -I tools/check_public.py` from the repository root after staging
+changes. CI and the pre-push hook check the Git index against the explicit
+file list in that script, a 400-line limit per file (1,200 for the generated
+`uv.lock`), and the nonempty literal list in `keywords/public-boundary.txt`.
+New files require an explicit entry. Only regular UTF-8 text files are allowed.
+
 ## License
 
 Apache-2.0

@@ -20,6 +20,10 @@ def _distribution_version(name):
         return None
 
 
+def _install_command(extra):
+    return f'pip install "joseph-copilot[{extra}] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"'
+
+
 def _doctor():
     """Report the free path and optional capabilities without importing optional packages."""
     from . import generic, signal_report
@@ -39,7 +43,7 @@ def _doctor():
         entry = {"capability": dist, "installed": installed is not None, "operation": operation}
         if installed is None:
             entry["impact"] = f"{operation} 不可用；免费路径不受影响"
-            entry["install"] = f"pip install 'joseph-copilot[{extra}]'"
+            entry["install"] = _install_command(extra)
         optional.append(entry)
     return {"free_path": all(item["available"] for item in capabilities),
             "capabilities": capabilities, "optional": optional}
@@ -119,7 +123,7 @@ def _evaluate(args):
             return write_batch_report(args.signals, output)
         except ImportError as exc:
             raise ValueError(
-                "Mini batch 评估需要可选依赖 joseph-mini：pip install 'joseph-copilot[mini]'。"
+                f"Mini batch 评估需要可选依赖 joseph-mini：{_install_command('mini')}\n"
                 + _FREE_ALTERNATIVE) from exc
     if args.demo:
         result = _demo_result()
