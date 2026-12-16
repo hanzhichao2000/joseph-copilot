@@ -134,7 +134,14 @@ def test_mini_batch_without_optional_dependency(tmp_path):
     (batch / "run.json").write_text("{}", encoding="utf-8")
     (batch / "manifest.json").write_text(
         json.dumps({"instances": [], "start": "2025-01-01", "end": "2025-02-01"}), encoding="utf-8")
-    result = run_cli("evaluate", batch, "--output", tmp_path / "out")
+    # Simulate a missing dependency even when the test environment has Mini.
+    code = ("import sys; sys.modules['joseph_mini'] = None; "
+            "from joseph_copilot.copilot import main; sys.exit(main())")
+    result = subprocess.run(
+        [sys.executable, "-c", code, "evaluate", str(batch), "--output", str(tmp_path / "out")],
+        capture_output=True, text=True,
+    )
     assert result.returncode == 1
     assert "joseph-mini" in result.stderr
+    assert "joseph-copilot[mini] @ git+https://github.com/hanzhichao2000/joseph-copilot.git" in result.stderr
     assert "evaluate --demo" in result.stderr

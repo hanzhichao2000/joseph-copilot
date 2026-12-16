@@ -1,6 +1,9 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+from joseph_copilot import copilot
 
 CLI = [sys.executable, "-m", "joseph_copilot.copilot"]
 
@@ -24,3 +27,27 @@ def test_doctor_reports_free_path_and_optional_capabilities():
             assert "install" in item
     assert "ih-" not in result.stdout
     assert "evidence" not in result.stdout
+
+
+def test_doctor_install_commands_match_readme(monkeypatch):
+    monkeypatch.setattr(copilot, "_distribution_version", lambda name: None)
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    for item in copilot._doctor()["optional"]:
+        extra = item["capability"].removeprefix("joseph-")
+        assert item["installed"] is False
+        assert f'joseph-copilot[{extra}] @ git+https://' in item["install"]
+        assert item["install"] in readme
+
+
+def test_doctor_when_all_installed(monkeypatch):
+    monkeypatch.setattr(copilot, "_distribution_version", lambda name: "1.0")
+    for item in copilot._doctor()["optional"]:
+        assert item["installed"] is True
+        assert "install" not in item and "impact" not in item
+
+
+def test_doctor_does_not_print_environment_values(monkeypatch):
+    marker = "synthetic-doctor-test-value"
+    monkeypatch.setenv("API_TOKEN", marker)
+    result = subprocess.run([*CLI, "doctor"], capture_output=True, text=True, check=True)
+    assert marker not in result.stdout + result.stderr
