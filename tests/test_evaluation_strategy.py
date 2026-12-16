@@ -95,7 +95,7 @@ def batch(monkeypatch):
         run={"configuration": {"portfolio": {"accounts": [{"initial_capital": 400}]}}},
         instances={"A": instance(100, 110), "B": instance(300, 298)},
     )
-    monkeypatch.setattr(strategy, "read_results", lambda path: data)
+    monkeypatch.setattr("joseph_mini.batch_results.read_results", lambda path: data)
     return data
 
 
