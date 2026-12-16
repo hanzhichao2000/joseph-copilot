@@ -23,4 +23,9 @@ include = ["joseph_copilot*"]
 dev = ["pytest>=9.2.0", "pre-commit>=4.0"]
 
 [tool.setuptools.data-files]
-"share/joseph-copilot/skills/joseph-copilot" = ["skills/joseph-copilot/SKILL.md"]
+"share/joseph-copilot/skills/joseph-copilot" = [
+    "skills/joseph-copilot/SKILL.md",
+    "skills/joseph-copilot/data.md",
+    "skills/joseph-copilot/evaluation.md",
+    "skills/joseph-copilot/lesson.md",
+]

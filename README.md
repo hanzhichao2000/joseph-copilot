@@ -44,6 +44,34 @@ Open `./demo-results/report.html`, and read `metrics.csv` and `run.json`. The
 demo data are synthetic: they verify the installation and the evaluation flow,
 not any real predictive or trading performance.
 
+## Guided research
+
+The Python package runs the CLI and ships the Skill files. To make the Skill
+discoverable by Codex in one project, start in a new research directory on
+Linux or macOS and use a local environment.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
+mkdir -p .agents/skills
+src=.venv/share/joseph-copilot/skills/joseph-copilot
+test -f "$src/lesson.md" && test ! -e .agents/skills/joseph-copilot && cp -R "$src" .agents/skills/
+```
+
+Open the directory in a fresh Codex session. Check for `joseph-copilot` in the
+Skill list and try **$joseph-copilot teach me ETF momentum**. In another fresh
+session try **Walk me through an ETF momentum backtest in Jupyter**. Check
+that the agent opens the lesson and offers a learning mode. If discovery fails,
+verify the local copy includes [SKILL.md](skills/joseph-copilot/SKILL.md) and
+its three sibling guides, then reopen the project. Other hosts can read the
+files directly.
+
+The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/guided/README.md)
+describes the notebook environments. Choose the synthetic lesson to practice
+without a market account. See [data access](skills/joseph-copilot/data.md)
+before considering historical data.
+
 ## Evaluate your own forecasts
 
 ```sh
