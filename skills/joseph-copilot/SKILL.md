@@ -81,6 +81,11 @@ quote the error, identify the affected keys or rows and explain the correction
 the producer must make. Do not change or deduplicate inputs, infer dates from
 prices, patch the evaluator or produce scores after a rejection.
 
+Never recompute metrics with hand-written code, and never answer an evaluation
+request by computing your own indicators when the CLI can produce them. If the
+CLI cannot answer, report the missing capability or input instead of
+substituting your own calculation.
+
 If labels are absent, the CLI prints input diagnostics only and exits non-zero:
 report those diagnostics and ask for matching labels. Never substitute the demo
 for a real evaluation.

@@ -19,5 +19,8 @@ joseph-copilot = "joseph_copilot.copilot:main"
 [tool.setuptools.packages.find]
 include = ["joseph_copilot*"]
 
+[dependency-groups]
+dev = ["pytest>=9.2.0", "pre-commit>=4.0"]
+
 [tool.setuptools.data-files]
 "share/joseph-copilot/skills/joseph-copilot" = ["skills/joseph-copilot/SKILL.md"]
