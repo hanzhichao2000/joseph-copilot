@@ -51,7 +51,10 @@ for a real evaluation.
 ## Explain the result
 
 Read the successful command's JSON and the generated report. Link the local HTML
-and use the saved tables for follow-up comparisons. Lead with the actual
+and use the saved tables for follow-up comparisons; the HTML is an export of
+those tables. For a research-report task, also deliver an executed notebook
+that calls the same evaluation code and retains its outputs, because an
+HTML-only report is not a finished research report. Lead with the actual
 interval, sample size, model identities and whether the run is synthetic or a
 paired diagnostic.
 
