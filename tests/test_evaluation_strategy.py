@@ -92,7 +92,7 @@ def batch(monkeypatch):
         )
 
     data = SimpleNamespace(
-        run={"configuration": {"portfolio": {"accounts": [{"initial_capital": 400}]}}},
+        run={"configuration": {"accounts": [{"initial_capital": 400}]}},
         instances={"A": instance(100, 110), "B": instance(300, 298)},
     )
     monkeypatch.setattr("joseph_mini.batch_results.read_results", lambda path: data)
@@ -126,9 +126,9 @@ def _transfer(instance, amount, day):
     ledger = tables["ledger"]
     daily = tables["daily"].to_pandas()
     frame = ledger.to_pandas()
-    frame.loc[len(frame)] = dict(
-        entry_type="PORTFOLIO_TRANSFER", amount=amount, trading_date=daily.trading_date[day]
-    )
+    frame.loc[len(frame)] = {
+        "entry_type": "PORTFOLIO_TRANSFER", "amount": amount, "trading_date": daily.trading_date[day]
+    }
     frame = frame.sort_values("trading_date", kind="stable")
     frame["balance_after"] = frame.amount.cumsum()
     tables["ledger"] = pa.Table.from_pandas(frame, schema=ledger.schema, preserve_index=False)
@@ -154,7 +154,27 @@ def test_transfers_must_balance_each_day(batch):
 
 
 def test_account_capital_must_reconcile(batch):
-    batch.run["configuration"]["portfolio"]["accounts"][0]["initial_capital"] = 399
+    batch.run["configuration"]["accounts"][0]["initial_capital"] = 399
+    with pytest.raises(ValueError, match="capital"):
+        strategy.evaluate_strategy("batch")
+
+
+def test_historical_portfolio_accounts(batch):
+    config = batch.run["configuration"]
+    config["portfolio"] = {"accounts": config.pop("accounts")}
+    assert strategy.evaluate_strategy("batch").metrics.query("name == 'Portfolio'").iloc[0].capital == 400
+
+
+@pytest.mark.parametrize("accounts", [[], [{"initial_capital": 200}, {"initial_capital": 200}]])
+def test_requires_single_account(batch, accounts):
+    batch.run["configuration"]["accounts"] = accounts
+    with pytest.raises(ValueError, match="single account"):
+        strategy.evaluate_strategy("batch")
+
+
+def test_top_level_accounts_take_precedence(batch):
+    batch.run["configuration"]["portfolio"] = {"accounts": [{"initial_capital": 400}]}
+    batch.run["configuration"]["accounts"][0]["initial_capital"] = 399
     with pytest.raises(ValueError, match="capital"):
         strategy.evaluate_strategy("batch")
 

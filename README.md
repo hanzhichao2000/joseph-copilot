@@ -17,6 +17,12 @@ or historical cache.
 Optional capabilities degrade honestly: a missing optional dependency affects
 only its own operation and never the free path.
 
+Mini evaluation reads the single account from `configuration.accounts`, or
+from `configuration.portfolio.accounts` in historical results. Its configured
+initial capital must match the sum of the instance ledger initial balances;
+daily equity, fills and booked commissions must also reconcile. Mini v1 results
+without run configuration and results with multiple accounts are unsupported.
+
 ## Install
 
 Requires Python 3.11+. Until the first PyPI release, install from the public

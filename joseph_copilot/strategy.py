@@ -175,7 +175,11 @@ def evaluate_strategy(result_dir: str | Path) -> StrategyEvaluation:
     batch = read_results(Path(result_dir))
     if batch.run is None:
         raise ValueError("Mini v1 lacks run configuration needed to verify initial capital")
-    accounts = batch.run["configuration"]["portfolio"]["accounts"]
+    configuration = batch.run["configuration"]
+    accounts = (
+        configuration["accounts"] if "accounts" in configuration
+        else configuration["portfolio"]["accounts"]
+    )
     if len(accounts) != 1 or not batch.instances or "Portfolio" in batch.instances:
         raise ValueError("Expected a single account with distinct strategy names")
     fractional_fills = 0
