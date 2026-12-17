@@ -175,9 +175,23 @@ def evaluate_strategy(result_dir: str | Path) -> StrategyEvaluation:
     batch = read_results(Path(result_dir))
     if batch.run is None:
         raise ValueError("Mini v1 lacks run configuration needed to verify initial capital")
-    accounts = batch.run["configuration"]["portfolio"]["accounts"]
-    if len(accounts) != 1 or not batch.instances or "Portfolio" in batch.instances:
+    configuration = batch.run.get("configuration") if isinstance(batch.run, dict) else None
+    if not isinstance(configuration, dict):
+        raise ValueError("Missing or invalid run configuration")
+    portfolio = configuration.get("portfolio")
+    if portfolio is not None and not isinstance(portfolio, dict):
+        raise ValueError("Invalid portfolio configuration")
+    if "accounts" in configuration and isinstance(portfolio, dict) and "accounts" in portfolio:
+        raise ValueError("ambiguous account representations")
+    accounts = configuration.get("accounts") if "accounts" in configuration else (
+        portfolio.get("accounts") if isinstance(portfolio, dict) else None
+    )
+    if not isinstance(accounts, list) or len(accounts) != 1 or not batch.instances or "Portfolio" in batch.instances:
         raise ValueError("Expected a single account with distinct strategy names")
+    account = accounts[0]
+    configured_capital = account.get("initial_capital") if isinstance(account, dict) else None
+    if isinstance(configured_capital, bool) or not isinstance(configured_capital, (int, float)) or not np.isfinite(configured_capital):
+        raise ValueError("Invalid or missing initial capital")
     fractional_fills = 0
     capital = 0.0
     combined = None
@@ -197,7 +211,7 @@ def evaluate_strategy(result_dir: str | Path) -> StrategyEvaluation:
             excluded.append(name)
         else:
             series[name] = (initial, daily)
-    if capital <= 0 or not np.isclose(capital, accounts[0]["initial_capital"], atol=1e-6, rtol=0):
+    if capital <= 0 or not np.isclose(capital, configured_capital, atol=1e-6, rtol=0):
         raise ValueError("Initial capital does not reconcile")
     if transfers and not np.allclose(
         pd.concat(transfers).groupby("trading_date").amount.sum(), 0, atol=1e-6

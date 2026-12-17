@@ -92,7 +92,7 @@ def batch(monkeypatch):
         )
 
     data = SimpleNamespace(
-        run={"configuration": {"portfolio": {"accounts": [{"initial_capital": 400}]}}},
+        run={"configuration": {"accounts": [{"initial_capital": 400}]}},
         instances={"A": instance(100, 110), "B": instance(300, 298)},
     )
     monkeypatch.setattr("joseph_mini.batch_results.read_results", lambda path: data)
@@ -126,9 +126,9 @@ def _transfer(instance, amount, day):
     ledger = tables["ledger"]
     daily = tables["daily"].to_pandas()
     frame = ledger.to_pandas()
-    frame.loc[len(frame)] = dict(
-        entry_type="PORTFOLIO_TRANSFER", amount=amount, trading_date=daily.trading_date[day]
-    )
+    frame.loc[len(frame)] = {
+        "entry_type": "PORTFOLIO_TRANSFER", "amount": amount, "trading_date": daily.trading_date[day]
+    }
     frame = frame.sort_values("trading_date", kind="stable")
     frame["balance_after"] = frame.amount.cumsum()
     tables["ledger"] = pa.Table.from_pandas(frame, schema=ledger.schema, preserve_index=False)
@@ -154,8 +154,60 @@ def test_transfers_must_balance_each_day(batch):
 
 
 def test_account_capital_must_reconcile(batch):
-    batch.run["configuration"]["portfolio"]["accounts"][0]["initial_capital"] = 399
+    batch.run["configuration"]["accounts"][0]["initial_capital"] = 399
     with pytest.raises(ValueError, match="capital"):
+        strategy.evaluate_strategy("batch")
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_account_formats_produce_identical_results(batch, nested):
+    expected = strategy.evaluate_strategy("batch")
+    if nested:
+        config = batch.run["configuration"]
+        config["portfolio"] = {"accounts": config.pop("accounts")}
+    actual = strategy.evaluate_strategy("batch")
+    for field in ("metrics", "annual", "curves"):
+        pd.testing.assert_frame_equal(getattr(actual, field), getattr(expected, field))
+    assert actual.excluded_instances == expected.excluded_instances
+    assert actual.fractional_fills == expected.fractional_fills
+
+
+@pytest.mark.parametrize("top,nested", [(400, 399), (399, 400), (400, 400)])
+def test_dual_account_representations_rejected(batch, top, nested):
+    batch.run["configuration"] = {
+        "accounts": [{"initial_capital": top}],
+        "portfolio": {"accounts": [{"initial_capital": nested}]},
+    }
+    with pytest.raises(ValueError, match="ambiguous"):
+        strategy.evaluate_strategy("batch")
+
+
+@pytest.mark.parametrize("run", [
+    {}, {"configuration": None}, {"configuration": {}},
+    {"configuration": {"portfolio": {}}}, {"configuration": {"portfolio": None}},
+    {"configuration": {"accounts": None}}, {"configuration": {"accounts": {}}},
+    {"configuration": {"accounts": "bad"}}, {"configuration": {"accounts": [None]}},
+    {"configuration": {"accounts": [{}]}},
+    {"configuration": {"accounts": [{"initial_capital": "bad"}]}},
+])
+def test_malformed_run_configuration_rejected(batch, run):
+    batch.run = run
+    with pytest.raises(ValueError):
+        strategy.evaluate_strategy("batch")
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_missing_capital_rejected_for_each_format(batch, nested):
+    accounts = [{}]
+    batch.run["configuration"] = {"portfolio": {"accounts": accounts}} if nested else {"accounts": accounts}
+    with pytest.raises(ValueError, match="capital"):
+        strategy.evaluate_strategy("batch")
+
+
+@pytest.mark.parametrize("accounts", [[], [{"initial_capital": 200}, {"initial_capital": 200}]])
+def test_requires_single_account(batch, accounts):
+    batch.run["configuration"]["accounts"] = accounts
+    with pytest.raises(ValueError, match="single account"):
         strategy.evaluate_strategy("batch")
 
 
