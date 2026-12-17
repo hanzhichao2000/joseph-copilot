@@ -21,7 +21,8 @@ Mini evaluation reads the single account from `configuration.accounts`, or
 from `configuration.portfolio.accounts` in historical results. Its configured
 initial capital must match the sum of the instance ledger initial balances;
 daily equity, fills and booked commissions must also reconcile. Mini v1 results
-without run configuration and results with multiple accounts are unsupported.
+without run configuration, results with multiple accounts, and configurations
+containing both account representations are rejected.
 
 ## Install
 
