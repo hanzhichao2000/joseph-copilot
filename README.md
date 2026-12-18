@@ -79,7 +79,7 @@ verify the local copy includes [SKILL.md](skills/joseph-copilot/SKILL.md) and
 its three sibling guides, then reopen the project. Other hosts can read the
 files directly.
 
-The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/guided/README.md)
+The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md)
 describes the notebook environments. Choose the synthetic lesson to practice
 without a market account. See [data access](skills/joseph-copilot/data.md)
 before considering historical data.
