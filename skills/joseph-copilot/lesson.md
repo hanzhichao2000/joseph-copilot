@@ -13,7 +13,7 @@ synthetic inputs and skip credential setup.
    `. .venv/bin/activate` on Linux or macOS. Install Copilot as in SKILL.md
    if missing. Run doctor and the offline demo there. Time the first readable
    report and explain what the synthetic rows represent.
-2. Follow [Pilot's environment and notebook instructions](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/guided/README.md).
+2. Follow [Pilot's environment and notebook instructions](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md).
    Work on a local copy of the whole guide with its modules and source notes.
    Use the specified interpreter for each stage. Do not mix dependency pins
    or install Joseph into the independent environment. If a module is missing,
@@ -50,7 +50,7 @@ Read the notebook outputs directly. Do not write substitute scoring code.
 Invite the learner to copy the GEM example, change `months = 12` to
 `months = 6` in its parameter cells and rerun. Label it exploratory and
 preserve the baseline. Ask them to explain one trade and one difference in
-their own words. Offer `china` next, keeping the 180-session teaching rule
+their own words. Offer `china-etf` next, keeping the 180-session teaching rule
 separate from a 120-session lookback.
 
 Record explicit invocation, natural-language discovery and human trials
