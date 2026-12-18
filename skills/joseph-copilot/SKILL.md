@@ -46,3 +46,8 @@ uses built-in synthetic data and needs no market files, cache or network. Verify
 the receipt, open `report.html` (or inspect its contents) and read `metrics.csv`.
 State clearly that the data are synthetic and only verify the installation and
 the evaluation flow. Never replace a requested real evaluation with the demo.
+
+Treat `report.html` as an export of the saved tables. When the task is a
+research report whose conclusions depend on executed code, deliver an executed
+notebook that calls the same evaluation code and keeps its outputs; the HTML
+export is optional, and an HTML-only report is not a finished research report.

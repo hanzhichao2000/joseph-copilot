@@ -17,6 +17,11 @@ or historical cache.
 Optional capabilities degrade honestly: a missing optional dependency affects
 only its own operation and never the free path.
 
+`report.html` is an export of the saved tables. When the task is a research
+report whose conclusions depend on executed code, deliver an executed notebook
+that calls the same evaluation code and keeps its outputs; the HTML export is
+optional, and an HTML-only report is not a finished research report.
+
 Mini evaluation reads the single account from `configuration.accounts`, or
 from `configuration.portfolio.accounts` in historical results. Its configured
 initial capital must match the sum of the instance ledger initial balances;
