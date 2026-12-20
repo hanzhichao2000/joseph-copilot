@@ -50,7 +50,8 @@ for a real evaluation.
 
 ## Explain the result
 
-Read the successful command's JSON and the generated report. Link the local HTML
+Read the receipt, report and saved tables the successful run actually writes,
+using the installed version's documented output layout. Link the local HTML
 and use the saved tables for follow-up comparisons; the HTML is an export of
 those tables. For a research-report task, also deliver an executed notebook
 that calls the same evaluation code and retains its outputs, because an
@@ -58,8 +59,12 @@ HTML-only report is not a finished research report. Lead with the actual
 interval, sample size, model identities and whether the run is synthetic or a
 paired diagnostic.
 
-Present a table per model × symbol × horizon with Rank IC, MAE, directional hit
-rate, factor return, group returns, valid months, coverage and exclusions.
+Present a table per model × symbol × horizon with the metrics and coverage the
+run actually provides — currently Rank IC, MAE, directional hit rate, factor
+return, group returns, valid months, coverage and exclusions. If an expected
+metric or table is absent or renamed, mark it unavailable and never infer it.
+The definitions below describe the current evaluator; confirm the installed
+version's documented semantics and units before interpreting them.
 Rank IC is the rank correlation between predictions and outcomes, averaged over
 valid months; MAE is the average absolute prediction error; directional hit
 rate is the fraction with the correct sign; group returns are average outcomes

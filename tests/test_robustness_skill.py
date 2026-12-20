@@ -7,6 +7,8 @@ import sys
 
 import pandas as pd
 
+from joseph_copilot.demo import synthetic_pair
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,19 +27,43 @@ def test_synthetic_example(tmp_path):
                             env=env, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert "Boundary-crossing label dates excluded:" in result.stdout
+    split = next(line.partition(":")[2].strip() for line in result.stdout.splitlines()
+                 if line.startswith("Declared split date:"))
+    reference = next(line.partition(":")[2].strip() for line in result.stdout.splitlines()
+                     if line.startswith("Reference model:"))
+    expected_models = set(synthetic_pair()[0].model_id.unique())
+    assert reference in expected_models
     early = pd.read_csv(tmp_path / "robustness-inputs/early-labels.csv")
     late = pd.read_csv(tmp_path / "robustness-inputs/late-labels.csv")
-    assert early.exit.max() < "2025-04-14" <= late.date.min()
+    assert early.exit.max() < split <= late.date.min()
     assert early.exit.max() < late.entry.min()
     for name in ("early", "late"):
         output = tmp_path / f"robustness-{name}"
         info = json.loads((output / "run.json").read_text())
-        assert set(info["models"]) == {"demo_trend", "demo_reversal"}
+        assert set(info["models"]) == expected_models
         metrics = pd.read_csv(output / "metrics.csv")
         coverage = pd.read_csv(output / "coverage.csv")
         assert set(metrics.model_id) == set(info["models"])
         assert (coverage.n_paired > 0).all()
         assert (output / "exclusions.csv").is_file()
+
+
+def test_example_stops_on_empty_fixture(tmp_path):
+    example, env = example_and_env()
+    snippet = example.split("python - <<'PY'\n", 1)[1].split("\nPY", 1)[0]
+    stub = tmp_path / "stub"
+    (stub / "joseph_copilot").mkdir(parents=True)
+    (stub / "joseph_copilot" / "__init__.py").write_text("")
+    (stub / "joseph_copilot" / "demo.py").write_text(
+        "import pandas as pd\n"
+        "def synthetic_pair():\n"
+        "    return pd.DataFrame(), pd.DataFrame()\n")
+    env["PYTHONPATH"] = str(stub) + os.pathsep + env.get("PYTHONPATH", "")
+    result = subprocess.run([sys.executable, "-c", snippet], text=True, cwd=tmp_path,
+                            env=env, capture_output=True)
+    assert result.returncode != 0
+    assert "no observations" in result.stderr
+    assert not (tmp_path / "robustness-inputs").exists()
 
 
 def log_cli_calls(tmp_path, env):

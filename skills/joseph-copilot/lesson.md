@@ -19,7 +19,7 @@ synthetic inputs and skip credential setup.
    or install Joseph into the independent environment. If a module is missing,
    check the kernel's `sys.executable`, restore the guide's environment and
    restart that kernel. Stop at a missing public dependency.
-3. Start with `gem`. Keep a local progress note with strategy, code version,
+3. Start with the walkthrough's supported first example. Keep a local progress note with strategy, code version,
    data mode and permitted revision, symbols, dates, costs, parameters, last
    successful notebook and next decision. Resume from those files after a
    stop. Recheck affected stages if inputs change. Never overwrite a learner's
@@ -31,27 +31,27 @@ Restart each kernel and Run All. For every step link the local notebook,
 point out a chart or table, explain one limitation and offer the next decision.
 Read the notebook outputs directly. Do not write substitute scoring code.
 
-1. **01_strategy_idea.ipynb** — Walk through one dated choice by hand.
-   If SPY, ACWX and BIL gain 8%, 10% and 2% over 12 months, SPY passes
+1. **Strategy idea** — Walk through one dated choice by hand.
+   For example, if SPY, ACWX and BIL gain 8%, 10% and 2% over 12 months, SPY passes
    the hurdle and ACWX wins. Ask when the trade can execute. Agree on
    symbols, interval and parameters within the supported example. For real
    inputs consult [data access](data.md) before doing anything online.
-2. **02_independent_replication.ipynb** — Show a signal, its next-session
+2. **Independent replication** — Show a signal, its next-session
    fill, the fee and resulting cash. Use only the independent environment.
-3. **03_joseph_dal.ipynb** — Compare symbols, sessions, gaps, raw prices
+3. **DAL comparison** — Compare symbols, sessions, gaps, raw prices
    and total-return levels before comparing signals or NAV. For a mismatch
    show the earliest affected row and trace its effect. Stop on an unresolved
    conflict and check mappings and revisions. Never shorten the window.
-4. **04_joseph_full.ipynb** — Check signals, target holdings, fills, dividends,
+4. **Full reconciliation** — Check signals, target holdings, fills, dividends,
    cash, fees and daily NAV against the stated tolerances. Explain the
    benchmark, annualization and Copilot comparison. If rows match, say so.
    Use a cost scenario to illustrate a real difference. No efficacy claims.
 
-Invite the learner to copy the GEM example, change `months = 12` to
-`months = 6` in its parameter cells and rerun. Label it exploratory and
-preserve the baseline. Ask them to explain one trade and one difference in
-their own words. Offer `china-etf` next, keeping the 180-session teaching rule
-separate from a 120-session lookback.
+Invite the learner to copy the walkthrough's example, choose a parameter
+variation the current guide supports (for example a shorter lookback) and
+rerun. Label it exploratory and preserve the baseline. Ask them to explain one
+trade and one difference in their own words. Offer the guide's next supported
+example, keeping its teaching-window rules distinct from lookback parameters.
 
 Record explicit invocation, natural-language discovery and human trials
 separately in local notes. For each record elapsed time, help, extra searches,
