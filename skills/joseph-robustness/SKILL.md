@@ -1,6 +1,6 @@
 ---
 name: joseph-robustness
-description: Analyze sensitivity and robustness of local financial predictions or strategy evidence, including parameter, horizon, cost, time-split and overlap checks. 分析预测或策略对参数、期限、成本及时间切分的敏感性和稳健性。
+description: Analyze sensitivity and robustness of local financial predictions or strategy evidence, including parameter, horizon, cost, time-split and overlap checks. 分析预测或策略对参数、期限、成本及时间切分的敏感性、稳健性和鲁棒性。
 ---
 
 # Joseph Robustness
@@ -19,11 +19,34 @@ Record the primary reference, outcome, unit, sample and a small set of relevant 
 
 Read `run.json`, `metrics.csv`, `coverage.csv` and `exclusions.csv` from each successful run. Compare the effect size with the reference, sample/date coverage, instability across cuts and all relevant limitations; mark undefined values unavailable. A difference between descriptive estimates is not a significance test. Report synthetic examples as workflow checks only. For research conclusions based on executed code, deliver an executed notebook using the same evaluation code with outputs retained; HTML is optional. Preserve source files and use fresh output directories.
 
+## Optional paired sensitivity
+
+If Mini is already installed, check `joseph_mini.experimental.paired` for a callable `paired_sensitivity` before using it; the Copilot Mini extra may pin an older version without this experimental API. For finite paired loss vectors on a complete, equally spaced, ordered grid, with all choices predeclared, the following shows the call shape (supply the actual aligned `model_loss` and `baseline_loss`):
+
+```python
+from importlib import import_module
+try:
+    paired = import_module("joseph_mini.experimental.paired")
+except ImportError:
+    paired = None
+sensitivity = getattr(paired, "paired_sensitivity", None)
+if callable(sensitivity):
+    result = sensitivity(model_loss, baseline_loss, lags=[0, 1], horizon=2,
+                         block_length=2, trials=100, seed=7,
+                         subperiods=[(0, 3), (3, 6)], rolling_window=3)
+else:
+    print("Paired sensitivity is unavailable; use descriptive comparisons.")
+```
+
+These settings illustrate six observations, not recommended defaults. Do not compress missing dates or treat offsets as independent; verify label intervals separately. The HAC and moving-block bootstrap intervals are pointwise and depend on assumptions, not independent confirmation. This single-series API does not cluster multiple assets by date. Do not install or upgrade Mini merely to run this check.
+
 ## Local synthetic example
 
 In a fresh working directory with the free package installed, this makes two fixed time cuts of the built-in synthetic pair. The first cut drops labels exiting on or after April 14; the second starts at April 14, keeping the crossing labels out. The example compares the two existing demo models within each cut, using `demo_trend` as the illustrative primary reference. The synthetic data and cut were chosen for demonstration, not validation; no training or independent holdout is established.
 
 ```sh
+(
+set -eu
 joseph-copilot doctor
 python - <<'PY'
 from pathlib import Path
@@ -44,6 +67,7 @@ print('Boundary-crossing label dates excluded:', len(labels) - sum(
 PY
 joseph-copilot evaluate robustness-inputs/early-signals.csv --labels robustness-inputs/early-labels.csv --output ./robustness-early
 joseph-copilot evaluate robustness-inputs/late-signals.csv --labels robustness-inputs/late-labels.csv --output ./robustness-late
+)
 ```
 
 Read the two sets of saved tables; compare each model against `demo_trend` within each cut and compare the reference across cuts, including valid months and coverage. These are descriptive time cuts with overlapping labels inside each cut, not evidence of execution, a cost test, or an independent holdout.
