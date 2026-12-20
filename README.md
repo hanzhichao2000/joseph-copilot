@@ -1,6 +1,6 @@
 # Joseph Copilot
 
-A free entry point for evaluating financial forecasts offline: one CLI and two
+A free entry point for evaluating financial forecasts offline: a CLI and agent
 Skills. The free path needs no private repository, subscription, vendor account
 or historical cache.
 
@@ -31,8 +31,7 @@ containing both account representations are rejected.
 
 ## Install
 
-Requires Python 3.11+. Until the first PyPI release, install from the public
-repository:
+Requires Python 3.11+. Install from the public repository:
 
 ```sh
 pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
@@ -78,7 +77,7 @@ Skill list and try **$joseph-copilot teach me ETF momentum**. In another fresh
 session try **Walk me through an ETF momentum backtest in Jupyter**. Check
 that the agent opens the lesson and offers a learning mode. If discovery fails,
 verify the local copy includes [SKILL.md](skills/joseph-copilot/SKILL.md) and
-its three sibling guides, then reopen the project. Other hosts can read the
+its sibling guides referenced by SKILL.md, then reopen the project. Other hosts can read the
 files directly.
 
 For sensitivity and robustness, try **$joseph-robustness compare these forecasts across time splits**. The [robustness skill](skills/joseph-robustness/SKILL.md) includes a local synthetic example and explains the limits of cost and overlap checks. Copy both skills so their crosslinks work.
