@@ -14,6 +14,8 @@ mode before setup. For local predictions or Mini batch evaluation, run the check
 below and follow [the input and scoring guide](evaluation.md). For market data
 access, first read [the data guide](data.md). Never request secret values.
 
+For sensitivity and robustness questions, use [Joseph Robustness](../joseph-robustness/SKILL.md) when installed.
+
 ## Access and installation
 
 Joseph Copilot is a free entry point for public users and subscribers. The free

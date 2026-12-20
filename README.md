@@ -1,7 +1,7 @@
 # Joseph Copilot
 
-A free entry point for evaluating financial forecasts offline: one CLI and one
-Skill. The free path needs no private repository, subscription, vendor account
+A free entry point for evaluating financial forecasts offline: one CLI and two
+Skills. The free path needs no private repository, subscription, vendor account
 or historical cache.
 
 - `joseph-copilot doctor` reports the free path and which optional capabilities
@@ -69,6 +69,8 @@ python -m pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
 mkdir -p .agents/skills
 src=.venv/share/joseph-copilot/skills/joseph-copilot
 test -f "$src/lesson.md" && test ! -e .agents/skills/joseph-copilot && cp -R "$src" .agents/skills/
+src=.venv/share/joseph-copilot/skills/joseph-robustness
+test -f "$src/SKILL.md" && test ! -e .agents/skills/joseph-robustness && cp -R "$src" .agents/skills/
 ```
 
 Open the directory in a fresh Codex session. Check for `joseph-copilot` in the
@@ -78,6 +80,8 @@ that the agent opens the lesson and offers a learning mode. If discovery fails,
 verify the local copy includes [SKILL.md](skills/joseph-copilot/SKILL.md) and
 its three sibling guides, then reopen the project. Other hosts can read the
 files directly.
+
+For sensitivity and robustness, try **$joseph-robustness compare these forecasts across time splits**. The [robustness skill](skills/joseph-robustness/SKILL.md) includes a local synthetic example and explains the limits of cost and overlap checks. Copy both skills so their crosslinks work.
 
 The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md)
 describes the notebook environments. Choose the synthetic lesson to practice

@@ -29,3 +29,7 @@ dev = ["pytest>=9.2.0", "pre-commit>=4.0"]
     "skills/joseph-copilot/evaluation.md",
     "skills/joseph-copilot/lesson.md",
 ]
+
+"share/joseph-copilot/skills/joseph-robustness" = [
+    "skills/joseph-robustness/SKILL.md",
+]
