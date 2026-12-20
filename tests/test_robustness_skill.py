@@ -48,6 +48,24 @@ def test_synthetic_example(tmp_path):
         assert (output / "exclusions.csv").is_file()
 
 
+def test_example_stops_on_empty_fixture(tmp_path):
+    example, env = example_and_env()
+    snippet = example.split("python - <<'PY'\n", 1)[1].split("\nPY", 1)[0]
+    stub = tmp_path / "stub"
+    (stub / "joseph_copilot").mkdir(parents=True)
+    (stub / "joseph_copilot" / "__init__.py").write_text("")
+    (stub / "joseph_copilot" / "demo.py").write_text(
+        "import pandas as pd\n"
+        "def synthetic_pair():\n"
+        "    return pd.DataFrame(), pd.DataFrame()\n")
+    env["PYTHONPATH"] = str(stub) + os.pathsep + env.get("PYTHONPATH", "")
+    result = subprocess.run([sys.executable, "-c", snippet], text=True, cwd=tmp_path,
+                            env=env, capture_output=True)
+    assert result.returncode != 0
+    assert "no observations" in result.stderr
+    assert not (tmp_path / "robustness-inputs").exists()
+
+
 def log_cli_calls(tmp_path, env):
     wrapper = tmp_path / "bin"
     wrapper.mkdir()

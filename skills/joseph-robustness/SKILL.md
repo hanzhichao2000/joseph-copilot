@@ -27,7 +27,7 @@ Whatever the implementation, do not compress missing dates or treat offsets as i
 
 ## Local synthetic example
 
-In a fresh working directory with the free package installed, this derives one declared split from the current synthetic dates and prints it together with the reference model chosen from the available models, then evaluates the two cuts with the same paired evaluator. Labels crossing the split stay out of both cuts; a cut without usable observations stops the example with an explanation. The synthetic data, split and reference are chosen for demonstration, not validation; no training or independent holdout is established.
+In a fresh working directory with the free package installed, this derives one declared split from the current synthetic dates and prints it together with the reference model chosen from the available models, then evaluates the two cuts with the same paired evaluator. Labels crossing the split stay out of both cuts; an empty fixture or a cut without usable observations stops the example with an explanation, and the evaluator's own validation remains the subsequent pairing check. The synthetic data, split and reference are chosen for demonstration, not validation; no training or independent holdout is established.
 
 ```sh
 (
@@ -38,6 +38,8 @@ from pathlib import Path
 from joseph_copilot.demo import synthetic_pair
 
 signals, labels = synthetic_pair()
+if labels.empty or signals.empty:
+    raise SystemExit('The synthetic fixture has no observations; stop and report the fixture version.')
 root = Path('robustness-inputs')
 root.mkdir(exist_ok=False)
 days = sorted(labels['date'].unique())

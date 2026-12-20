@@ -63,6 +63,8 @@ Present a table per model × symbol × horizon with the metrics and coverage the
 run actually provides — currently Rank IC, MAE, directional hit rate, factor
 return, group returns, valid months, coverage and exclusions. If an expected
 metric or table is absent or renamed, mark it unavailable and never infer it.
+The definitions below describe the current evaluator; confirm the installed
+version's documented semantics and units before interpreting them.
 Rank IC is the rank correlation between predictions and outcomes, averaged over
 valid months; MAE is the average absolute prediction error; directional hit
 rate is the fraction with the correct sign; group returns are average outcomes
