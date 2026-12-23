@@ -149,7 +149,7 @@ dependencies = [
 [[package]]
 name = "joseph-mini"
 version = "0.6.1"
-source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=main#2a3df97116c414a61f06dc859c14f24d877255f0" }
+source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=main#42b4ae070700201da5f9bf97dfc3ed083b62b9d2" }
 dependencies = [
     { name = "joseph-api" },
     { name = "joseph-dal" },
