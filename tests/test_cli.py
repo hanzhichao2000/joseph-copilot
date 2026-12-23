@@ -8,6 +8,29 @@ from joseph_copilot import copilot
 CLI = [sys.executable, "-m", "joseph_copilot.copilot"]
 
 
+def test_evaluate_unreadable_input_explains_permission_and_free_path(tmp_path):
+    signals = tmp_path / "private-signals.csv"
+    signals.write_text("secret marker", encoding="utf-8")
+    signals.chmod(0)
+    output = tmp_path / "result"
+    try:
+        result = subprocess.run([*CLI, "evaluate", str(signals), "--output", str(output)],
+                                capture_output=True, text=True)
+    finally:
+        signals.chmod(0o600)
+    assert result.returncode == 1
+    message = json.loads(result.stderr)["error"]
+    assert "权限" in message
+    assert "评估" in message
+    assert "读取" in message
+    assert "重试" in message
+    assert "evaluate --demo" in message
+    assert str(tmp_path) not in message
+    assert "secret marker" not in result.stdout + result.stderr
+    assert not output.exists()
+    assert not result.stdout
+
+
 def test_help():
     result = subprocess.run([*CLI, "--help"], capture_output=True, text=True)
     assert result.returncode == 0
