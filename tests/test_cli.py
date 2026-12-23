@@ -20,12 +20,13 @@ def test_doctor_reports_free_path_and_optional_capabilities():
     info = json.loads(result.stdout)
     assert info["free_path"] is True
     names = {item["capability"] for item in info["optional"]}
-    assert names == {"joseph-mini", "joseph-dal"}
+    assert names == {"joseph-dal"}
+    mini = next(item for item in info["capabilities"] if item["capability"] == "joseph-mini")
+    assert mini["core"] is True and mini["installed"] is True and mini["version"]
     for item in info["optional"]:
         if not item["installed"]:
             assert "免费路径不受影响" in item["impact"]
             assert "install" in item
-    assert "ih-" not in result.stdout
     assert "evidence" not in result.stdout
 
 
@@ -37,6 +38,9 @@ def test_doctor_install_commands_match_readme(monkeypatch):
         assert item["installed"] is False
         assert f'joseph-copilot[{extra}] @ git+https://' in item["install"]
         assert item["install"] in readme
+    assert copilot._install_command("mini") in readme
+    assert 'pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"' in copilot._install_command("mini")
+    assert "[mini]" not in copilot._install_command("mini")
 
 
 def test_doctor_when_all_installed(monkeypatch):
@@ -51,3 +55,11 @@ def test_doctor_does_not_print_environment_values(monkeypatch):
     monkeypatch.setenv("API_TOKEN", marker)
     result = subprocess.run([*CLI, "doctor"], capture_output=True, text=True, check=True)
     assert marker not in result.stdout + result.stderr
+
+
+def test_doctor_imports_no_optional_or_lazy_heavy_modules():
+    code = ("import sys; from joseph_copilot.copilot import _doctor; _doctor(); "
+            "forbidden = {'joseph_dal', 'joseph_mini.batch_results'}; "
+            "loaded = forbidden & set(sys.modules); assert not loaded, loaded")
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

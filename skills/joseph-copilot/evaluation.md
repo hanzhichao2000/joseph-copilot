@@ -4,7 +4,7 @@ Choose the command matching the input:
 
 - **Paired CSV files** — `joseph-copilot evaluate predictions.csv --labels outcomes.csv --output ./signal-results`
 - **One directory with signals.csv and labels.csv** — `joseph-copilot evaluate ./experiment --output ./signal-results`
-- **Standard Mini batch directory** (run.json and manifest.json) — `joseph-copilot evaluate ./batch --output ./strategy-results`; this needs the optional `joseph-mini` dependency. If `doctor` reports it missing, tell the user to install `pip install "joseph-copilot[mini] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"`, and keep the free paths available.
+- **Standard Mini batch directory** (run.json and manifest.json) — `joseph-copilot evaluate ./batch --output ./strategy-results`; this runs on the built-in `joseph-mini` core dependency installed with Copilot. `doctor` reports the core `joseph-mini` version without importing optional packages.
 
 `predictions.csv` (seven columns):
 
@@ -28,6 +28,20 @@ Labels may omit `symbol` and `horizon` when the signals contain a single
 series; they are filled from the signals. Optional `return_definition` and
 `label_version` columns may be supplied together as provenance. `available_at`
 must be blank or a timezone-qualified ISO timestamp.
+
+Non-finite `score` or `actual` values (`NaN`, `inf`, `-inf`) are dropped before
+scoring and recorded as `non_finite_pair` rows in `exclusions.csv` (per affected
+model and date); `n`, `mae`, `hit_rate` and monthly IC use only finite pairs.
+Non-numeric text still fails validation. Duplicate keys, invalid dates, missing
+timezones on `available_at`, `return_definition`/`label_version` supplied alone
+or inconsistent within a series, and no common finite dates still reject the
+input. Never pre-clean non-finite rows by hand; let the evaluator audit them.
+
+High/low groups default to `equal_month` (midpoint rank halves averaged over
+valid IC months); `joseph_copilot.generic.run(..., grouping="pooled")` is an
+explicit Python diagnostic option and leaves `rank_ic`, `monthly_ic`, `icir`,
+`hit_rate` and `mae` unchanged. ICIR is mean monthly IC divided by sample
+standard deviation (`ddof=1`) when std > `1e-12`, else missing.
 
 When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Before running it, confirm with the user that

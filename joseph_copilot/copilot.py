@@ -21,22 +21,27 @@ def _distribution_version(name):
 
 
 def _install_command(extra):
+    if extra == "mini":
+        return 'pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"'
     return f'pip install "joseph-copilot[{extra}] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"'
 
 
 def _doctor():
-    """Report the free path and optional capabilities without importing optional packages."""
+    """Report the free path and core/optional capabilities without importing optional packages."""
     from . import generic, signal_report
 
+    mini_version = _distribution_version("joseph-mini")
     capabilities = [
         {"capability": "paired_evaluation", "available": callable(generic.run),
          "operations": ["evaluate --demo", "evaluate predictions.csv --labels labels.csv"]},
         {"capability": "signal_report", "available": callable(signal_report.render_signal_report),
          "operations": ["report.html"]},
+        {"capability": "joseph-mini", "core": True, "installed": mini_version is not None,
+         "version": mini_version, "available": mini_version is not None,
+         "operation": "evaluate <Mini batch 结果目录>"},
     ]
     optional = []
     for dist, extra, operation in (
-        ("joseph-mini", "mini", "evaluate <Mini batch 结果目录>"),
         ("joseph-dal", "dal", "通过 joseph-dal CLI 查询已缓存行情"),
     ):
         installed = _distribution_version(dist)
@@ -115,15 +120,15 @@ def _evaluate(args):
         raise FileExistsError(f"{output} already exists. Choose a new --output directory.")
     if (args.signals and args.signals.is_dir() and (args.signals / "run.json").is_file()
             and (args.signals / "manifest.json").is_file() and not (args.signals / "signals.csv").exists()):
-        from .report import write_batch_report
-
         if args.labels:
             raise ValueError("Mini batch results do not accept --labels.")
         try:
+            from .report import write_batch_report
+
             return write_batch_report(args.signals, output)
         except ImportError as exc:
             raise ValueError(
-                f"Mini batch 评估需要可选依赖 joseph-mini：{_install_command('mini')}\n"
+                f"Mini 评估核心依赖 joseph-mini 加载失败，请重新安装：{_install_command('mini')}\n"
                 + _FREE_ALTERNATIVE) from exc
     if args.demo:
         result = _demo_result()
@@ -174,7 +179,7 @@ def _evaluate(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="joseph-copilot", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    doctor = commands.add_parser("doctor", help="Report the free path and optional capabilities")
+    doctor = commands.add_parser("doctor", help="Report the free path and core and optional capabilities")
     evaluate = commands.add_parser("evaluate", help="Write an offline signal report")
     source = evaluate.add_mutually_exclusive_group(required=True)
     source.add_argument("signals", nargs="?", type=Path,
@@ -188,7 +193,11 @@ def main(argv=None):
         parser.error("--labels requires an external forecast file or directory")
     try:
         info = _doctor() if args.command == "doctor" else _evaluate(args)
-    except (ImportError, OSError, ValueError) as exc:
+    except ImportError as exc:
+        detail = f"{exc}; joseph-mini 核心依赖加载失败：{_install_command('mini')}\n" + _FREE_ALTERNATIVE
+        print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1
     print(json.dumps(info, ensure_ascii=False))
