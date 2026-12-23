@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@main"]
 
 [project.optional-dependencies]
-dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@main"]
+dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@42c4880880d63409b4cffa6dd0ac509b07eb3d18"]
 
 [project.scripts]
 joseph-copilot = "joseph_copilot.copilot:main"

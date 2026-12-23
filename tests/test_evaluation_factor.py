@@ -92,8 +92,9 @@ BASELINE_DIR = Path.home() / ".joseph/evidence/unify-generic-eval-baseline"
 def _baseline_cases(name):
     path = BASELINE_DIR / name
     if not path.is_file():
-        pytest.skip("pre-change baseline evidence not installed")
-    return pickle.loads(path.read_bytes())
+        return [pytest.param(None, id="baseline-not-installed", marks=pytest.mark.skip(
+            reason="pre-change baseline evidence not installed"))]
+    return [pytest.param(case, id=case["name"]) for case in pickle.loads(path.read_bytes())]
 
 
 def test_icir_delegation_and_noise_floor():
@@ -109,8 +110,7 @@ def test_icir_delegation_and_noise_floor():
     assert np.isnan(metrics.icir({"a": 0.5}))
 
 
-@pytest.mark.parametrize("case", _baseline_cases("factor_baselines.pkl"),
-                         ids=lambda c: c["name"])
+@pytest.mark.parametrize("case", _baseline_cases("factor_baselines.pkl"))
 def test_factor_baseline_parity(case):
     expected = case["result"]
     if "error_type" in expected:

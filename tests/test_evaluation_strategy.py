@@ -312,8 +312,9 @@ BASELINE_DIR = Path.home() / ".joseph/evidence/unify-generic-eval-baseline"
 def _load_cases(name):
     path = BASELINE_DIR / name
     if not path.is_file():
-        pytest.skip("pre-change baseline evidence not installed")
-    return pickle.loads(path.read_bytes())
+        return [pytest.param(None, id="baseline-not-installed", marks=pytest.mark.skip(
+            reason="pre-change baseline evidence not installed"))]
+    return [pytest.param(case, id=case["name"]) for case in pickle.loads(path.read_bytes())]
 
 
 def _assert_tables(result, expected_tables):
@@ -324,7 +325,7 @@ def _assert_tables(result, expected_tables):
         pd.testing.assert_frame_equal(actual, expected, check_dtype=False, rtol=1e-12, atol=1e-15)
 
 
-@pytest.mark.parametrize("case", _load_cases("nav_baselines.pkl"), ids=lambda c: c["name"])
+@pytest.mark.parametrize("case", _load_cases("nav_baselines.pkl"))
 def test_nav_baseline_parity(case):
     expected = case["result"]
     series = pd.Series(case["values"], index=case["index"])
@@ -339,7 +340,7 @@ def test_nav_baseline_parity(case):
     assert result.fractional_fills == expected["fractional_fills"]
 
 
-@pytest.mark.parametrize("case", _load_cases("strategy_baselines.pkl"), ids=lambda c: c["name"])
+@pytest.mark.parametrize("case", _load_cases("strategy_baselines.pkl"))
 def test_strategy_baseline_parity(case, monkeypatch):
     expected = case["result"]
     monkeypatch.setattr("joseph_mini.batch_results.read_results", lambda path: case["batch"])

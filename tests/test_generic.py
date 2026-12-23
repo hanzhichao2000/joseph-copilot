@@ -75,10 +75,10 @@ def test_common_months_and_missing_pairs(tmp_path, forecasts):
     signals, labels = forecasts
     signals.loc[[5, 6], "score"] = 0.
     result = evaluate(tmp_path, signals.drop(9), labels)
-    assert result["metrics"].valid_months.tolist() == [2, 1]
+    assert result["metrics"].valid_months.tolist() == [1, 1]
     assert result["metrics"].n.tolist() == [4, 4]
     assert set(result["exclusions"].reason) == {
-        "constant_score", "missing_signal", "unpaired"}
+        "peer_constant_score", "missing_signal", "unpaired"}
     assert result["coverage"].missing_signal.sum() == 1
     result = evaluate(tmp_path, signals, labels.drop(4))
     assert result["coverage"].missing_label.sum() == 2

@@ -108,7 +108,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "joseph-dal", marker = "extra == 'dal'", git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=main" },
+    { name = "joseph-dal", marker = "extra == 'dal'", git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=42c4880880d63409b4cffa6dd0ac509b07eb3d18" },
     { name = "joseph-mini", git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=main" },
     { name = "numpy" },
     { name = "pandas", specifier = ">=3.1.2" },
@@ -124,7 +124,7 @@ dev = [
 [[package]]
 name = "joseph-dal"
 version = "0.4.2"
-source = { git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=48043fef5180fa91cc479e93c5cb0dafe8027ace#48043fef5180fa91cc479e93c5cb0dafe8027ace" }
+source = { git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=42c4880880d63409b4cffa6dd0ac509b07eb3d18#42c4880880d63409b4cffa6dd0ac509b07eb3d18" }
 dependencies = [
     { name = "joseph-api" },
 ]
@@ -149,7 +149,7 @@ dependencies = [
 [[package]]
 name = "joseph-mini"
 version = "0.6.1"
-source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=main#bb0f73d55fc1c2b1f97e8f79ca965d9ae65349aa" }
+source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=main#2a3df97116c414a61f06dc859c14f24d877255f0" }
 dependencies = [
     { name = "joseph-api" },
     { name = "joseph-dal" },
