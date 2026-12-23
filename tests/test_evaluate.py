@@ -128,7 +128,7 @@ def test_missing_labels_gives_diagnostics_only(tmp_path):
     assert not out.exists()
 
 
-def test_mini_batch_without_optional_dependency(tmp_path):
+def test_mini_batch_core_import_failure_hint(tmp_path):
     batch = tmp_path / "batch"
     batch.mkdir()
     (batch / "run.json").write_text("{}", encoding="utf-8")
@@ -143,5 +143,6 @@ def test_mini_batch_without_optional_dependency(tmp_path):
     )
     assert result.returncode == 1
     assert "joseph-mini" in result.stderr
-    assert "joseph-copilot[mini] @ git+https://github.com/hanzhichao2000/joseph-copilot.git" in result.stderr
+    assert "git+https://github.com/hanzhichao2000/joseph-copilot.git" in result.stderr
+    assert "joseph-copilot[mini]" not in result.stderr
     assert "evaluate --demo" in result.stderr

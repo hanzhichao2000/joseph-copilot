@@ -4,18 +4,20 @@ A free entry point for evaluating financial forecasts offline: a CLI and agent
 Skills. The free path needs no private repository, subscription, vendor account
 or historical cache.
 
-- `joseph-copilot doctor` reports the free path and which optional capabilities
-  are installed, without importing them or printing credentials.
+- `joseph-copilot doctor` reports the free path, the bundled `joseph-mini` core
+  version and which optional capabilities are installed, without importing
+  optional packages or printing credentials.
 - `joseph-copilot evaluate --demo` evaluates built-in synthetic signals offline
   and writes an HTML report, metric tables and a run receipt, marked synthetic.
 - `joseph-copilot evaluate predictions.csv --labels outcomes.csv` evaluates your
   own signals against paired labels (Rank IC, MAE, directional hit rate, factor
   return, group returns, coverage and exclusions per model × symbol × horizon).
 - `joseph-copilot evaluate <Mini batch directory>` evaluates a standard Mini
-  batch result, when the optional `joseph-mini` dependency is installed.
+  batch result using the built-in `joseph-mini` core dependency.
 
-Optional capabilities degrade honestly: a missing optional dependency affects
-only its own operation and never the free path.
+The `joseph-dal` cached market-data CLI is an optional extra and degrades
+honestly: a missing `dal` extra affects only market-data queries and never the
+evaluation paths.
 
 `report.html` is an export of the saved tables. When the task is a research
 report whose conclusions depend on executed code, deliver an executed notebook
@@ -37,10 +39,13 @@ Requires Python 3.11+. Install from the public repository:
 pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
 ```
 
+`joseph-mini` is a required core dependency (referenced from upstream `main`
+during development); Mini batch and paired signal evaluation are included in the
+standard install command above.
+
 Optional extras:
 
 ```sh
-pip install "joseph-copilot[mini] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"  # Mini batch evaluation
 pip install "joseph-copilot[dal] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"   # cached market-data CLI
 ```
 
@@ -115,6 +120,14 @@ Labels may omit `symbol` and `horizon` when the signals contain a single
 series; they are filled from the signals. Optional `return_definition` and
 `label_version` columns may be supplied together as provenance. `available_at`
 must be blank or a timezone-qualified ISO timestamp.
+
+Non-finite `score` or `actual` values (`NaN`, `inf`, `-inf`) are dropped from
+scoring and listed as `non_finite_pair` rows in `exclusions.csv` rather than
+rejecting the file; non-numeric text and structural errors still fail. High/low
+groups default to `equal_month` (valid calendar months averaged equally); the
+Python `joseph_copilot.generic.run(..., grouping="pooled")` entry offers pooled
+midpoint halves as a diagnostic option. ICIR is mean monthly IC divided by sample
+standard deviation (`ddof=1`) when that deviation exceeds `1e-12`, else missing.
 
 When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Confirm it belongs to the same series before

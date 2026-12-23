@@ -1,8 +1,9 @@
+import pickle
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-pytest.importorskip("joseph_mini")
 
 import numpy as np
 import pandas as pd
@@ -303,3 +304,68 @@ def test_unbooked_zero_fee_cannot_be_inferred(batch):
     tables["ledger"] = tables["ledger"].take([0, 2])
     with pytest.raises(ValueError, match="COMMISSION"):
         strategy.evaluate_strategy("batch")
+
+
+BASELINE_DIR = Path.home() / ".joseph/evidence/unify-generic-eval-baseline"
+
+
+def _load_cases(name):
+    path = BASELINE_DIR / name
+    if not path.is_file():
+        pytest.skip("pre-change baseline evidence not installed")
+    return pickle.loads(path.read_bytes())
+
+
+def _assert_tables(result, expected_tables):
+    for key in ("metrics", "annual", "curves"):
+        actual = getattr(result, key)
+        expected = expected_tables[key]
+        assert list(actual.columns) == list(expected.columns)
+        pd.testing.assert_frame_equal(actual, expected, check_dtype=False, rtol=1e-12, atol=1e-15)
+
+
+@pytest.mark.parametrize("case", _load_cases("nav_baselines.pkl"), ids=lambda c: c["name"])
+def test_nav_baseline_parity(case):
+    expected = case["result"]
+    series = pd.Series(case["values"], index=case["index"])
+    if "error_type" in expected:
+        with pytest.raises(ValueError) as excinfo:
+            strategy.evaluate_nav(series, years=case["years"], name=case["label"])
+        assert type(excinfo.value).__name__ == expected["error_type"]
+        return
+    result = strategy.evaluate_nav(series, years=case["years"], name=case["label"])
+    _assert_tables(result, expected["tables"])
+    assert result.excluded_instances == expected["excluded_instances"]
+    assert result.fractional_fills == expected["fractional_fills"]
+
+
+@pytest.mark.parametrize("case", _load_cases("strategy_baselines.pkl"), ids=lambda c: c["name"])
+def test_strategy_baseline_parity(case, monkeypatch):
+    expected = case["result"]
+    monkeypatch.setattr("joseph_mini.batch_results.read_results", lambda path: case["batch"])
+    if "error_type" in expected:
+        with pytest.raises(ValueError) as excinfo:
+            strategy.evaluate_strategy("synthetic")
+        assert type(excinfo.value).__name__ == expected["error_type"]
+        return
+    result = strategy.evaluate_strategy("synthetic")
+    _assert_tables(result, expected["tables"])
+    assert tuple(result.excluded_instances) == tuple(expected["excluded_instances"])
+    assert result.fractional_fills == expected["fractional_fills"]
+
+
+def test_transition_delegates(batch):
+    dates = pd.to_datetime(["2020-12-31", "2021-01-04", "2021-01-05"])
+    nav = pd.Series([1.01, 1.0, 1.02], index=dates)
+    direct = strategy._evaluate(nav, 1.5, "AU sleeve", "as_booked", capital=100.0)
+    core = strategy.evaluate_nav(nav, years=1.5, name="AU sleeve")
+    pd.testing.assert_frame_equal(direct.metrics[["total", "cagr", "sharpe"]],
+                                  core.metrics[["total", "cagr", "sharpe"]])
+    tables = batch.instances["A"].tables
+    ledger = tables["ledger"].to_pandas()
+    fills = tables["fills"].to_pandas()
+    daily = tables["daily"].to_pandas().set_index("trading_date")
+    daily.index = pd.DatetimeIndex(daily.index)
+    assert strategy._reconcile_ledger(ledger, fills, daily) is None
+    with pytest.raises(ValueError):
+        strategy._reconcile_ledger(ledger, fills.assign(fee=[2.0]), daily)

@@ -32,10 +32,11 @@ subscription benefit or access to a data provider.
 
 ## Self-check and demo
 
-Run `joseph-copilot doctor` first. It reports whether the free path is usable
-and which optional capabilities are installed, without importing them and
-without printing credentials. A missing optional capability affects only its
-own operation; the free path still works.
+Run `joseph-copilot doctor` first. It reports whether the free path is usable,
+the bundled `joseph-mini` core version and which optional capabilities are
+installed, without importing optional packages or printing credentials. A
+missing optional capability affects only its own operation; the free path
+still works.
 
 Then run the offline demo:
 

@@ -1,3 +1,6 @@
+import pickle
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -81,3 +84,82 @@ def test_empty_event_set():
     summary, periods = evaluate_factor(samples, mode="event_strength")
     assert periods.empty and summary["events"] == summary["valid_periods"] == 0
     assert np.isnan(summary["directional_bps"]) and np.isnan(summary["icir"])
+
+
+BASELINE_DIR = Path.home() / ".joseph/evidence/unify-generic-eval-baseline"
+
+
+def _baseline_cases(name):
+    path = BASELINE_DIR / name
+    if not path.is_file():
+        pytest.skip("pre-change baseline evidence not installed")
+    return pickle.loads(path.read_bytes())
+
+
+def test_icir_delegation_and_noise_floor():
+    from joseph_mini.experimental.signal_evaluation import icir as core_icir
+    from joseph_copilot import metrics
+    monthly = {"2025-01": 0.1, "2025-02": -0.1, "2025-03": 0.2}
+    values = list(monthly.values())
+    expected = np.mean(values) / np.std(values, ddof=1)
+    assert metrics.icir is metrics._icir
+    assert metrics.icir(monthly) == pytest.approx(expected)
+    assert metrics.icir(monthly) == core_icir(monthly)
+    assert np.isnan(metrics.icir({"a": 0.2, "b": 0.2 + 1e-13}))
+    assert np.isnan(metrics.icir({"a": 0.5}))
+
+
+@pytest.mark.parametrize("case", _baseline_cases("factor_baselines.pkl"),
+                         ids=lambda c: c["name"])
+def test_factor_baseline_parity(case):
+    expected = case["result"]
+    if "error_type" in expected:
+        with pytest.raises(ValueError) as excinfo:
+            evaluate_factor(case["samples"], mode=case["mode"])
+        assert type(excinfo.value).__name__ == expected["error_type"]
+        return
+    summary, periods = evaluate_factor(case["samples"], mode=case["mode"])
+    assert set(summary) == set(expected["summary"])
+    assert set(summary) == {"events", "valid_periods", "rank_ic", "icir", "spread_bps", "directional_bps"}
+    assert list(periods.columns) == ["period", "events", "directional_bps", "rank_ic", "spread_bps"]
+    pd.testing.assert_series_equal(periods["period"], expected["periods"]["period"], check_names=False)
+    for col in ("events", "directional_bps", "rank_ic", "spread_bps"):
+        np.testing.assert_allclose(periods[col].to_numpy(dtype=float),
+                                   expected["periods"][col].to_numpy(dtype=float),
+                                   rtol=1e-12, atol=1e-15, equal_nan=True)
+    for key, val in summary.items():
+        ref = expected["summary"][key]
+        if key == "icir":
+            continue
+        assert (np.isnan(val) and np.isnan(ref)) or np.isclose(val, ref, rtol=1e-12, atol=1e-15), key
+    from joseph_mini.experimental.signal_evaluation import icir as core_icir
+    ics = periods["rank_ic"].to_numpy(dtype=float)
+    ics = ics[np.isfinite(ics)]
+    expected_icir = core_icir(list(ics))
+    assert (np.isnan(summary["icir"]) and np.isnan(expected_icir)) or summary["icir"] == expected_icir
+    if expected["summary"]["icir"] is not None and not np.isnan(expected["summary"]["icir"]):
+        if not np.isnan(summary["icir"]):
+            assert summary["icir"] == pytest.approx(expected["summary"]["icir"], rel=1e-12, abs=1e-15)
+
+
+@pytest.mark.parametrize("mode", ["cross_sectional", "time_series", "event_strength"])
+def test_factor_direct_core_equivalence(mode):
+    from joseph_mini.experimental.factor_evaluation import evaluate_factor as core_factor
+    days = pd.date_range("2025-01-06", periods=3, tz="UTC")
+    cross = mode == "cross_sectional"
+    frame = pd.DataFrame({
+        "timestamp": ([t for t in days for _ in range(3)] if cross else pd.date_range("2025-01-06", periods=9, freq="D")),
+        "symbol": ["AU", "RB", "ES"] * 3 if cross else ["AU"] * 9,
+        "score": [1.0, 2.0, 2.0, np.nan, 1.0, 3.0, -1.0, 0.0, 5.0],
+        "forward_return": [0.01, -0.02, 0.03, 0.02, np.inf, -0.01, 0.01, 0.0, -0.02],
+        "direction": [-1, 1, -1] * 3,
+    })
+    summary, periods = evaluate_factor(frame, mode=mode)
+    core = core_factor(list(frame.to_dict("records")), mode=mode)
+    assert set(summary) == set(core.summary)
+    for key in summary:
+        a, b = summary[key], core.summary[key]
+        assert (np.isnan(a) and np.isnan(b)) or a == b
+    pd.testing.assert_frame_equal(
+        periods, pd.DataFrame(core.periods, columns=["period", "events", "directional_bps", "rank_ic", "spread_bps"])
+    )

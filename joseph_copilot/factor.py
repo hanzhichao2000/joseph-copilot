@@ -1,6 +1,9 @@
 """Retrospective factor diagnostics. All returns are fractions before costs."""
 import numpy as np
 import pandas as pd
+from joseph_mini.experimental.factor_evaluation import evaluate_factor as _core_evaluate_factor
+
+_PERIOD_COLUMNS = ["period", "events", "directional_bps", "rank_ic", "spread_bps"]
 
 
 def _local(index):
@@ -43,62 +46,20 @@ def forward_returns(bars, minutes):
 
 
 def evaluate_factor(samples, *, mode):
-    """Return a summary dict and per-period DataFrame for one factor/horizon.
+    """Return a summary dict and per-period DataFrame via the mini factor core.
 
     Supply timestamp, score and forward_return. Cross sections require symbol.
     Time series and event strengths use one symbol and Shanghai calendar months.
     Events require direction (+1/-1) and rank absolute strength against signed
-    returns. Other modes use raw returns for IC and spread, sign(score) for
-    directional returns. Nonfinite score/return pairs are omitted.
-
-    IC and high-minus-low spread average valid periods equally. ICIR uses the
-    unannualized sample deviation. Directional means weight observations equally.
+    returns. Nonfinite score/return pairs are dropped and counted by the core.
+    ICIR uses unannualized sample deviation with a 1e-12 noise floor.
     """
-    if mode not in ("cross_sectional", "time_series", "event_strength"):
-        raise ValueError("unknown factor mode")
-    cross = mode == "cross_sectional"
-    event = mode == "event_strength"
-    required = {"timestamp", "score", "forward_return"}
-    if cross:
-        required.add("symbol")
-    if event:
-        required.add("direction")
-    if not samples.columns.is_unique or not required.issubset(samples):
-        raise ValueError(f"expected columns {sorted(required)}")
-    data = samples.reset_index(drop=True)
-    data["timestamp"] = _local(pd.DatetimeIndex(data.timestamp))
-    if "symbol" in data and (data.symbol.isna().any() or (not cross and data.symbol.nunique() > 1)):
-        raise ValueError("expected known symbols and one symbol per series")
-    if data.duplicated(["timestamp", "symbol"] if cross else ["timestamp"]).any():
-        raise ValueError("duplicate observation")
-    score = data.score.astype(float)
-    actual = data.forward_return.astype(float)
-    if event:
-        if not data.direction.isin([-1, 1]).all():
-            raise ValueError("expected direction +1 or -1")
-        score = score.abs()
-        actual = actual * data.direction.astype(float)
-    period = data.timestamp if cross else data.timestamp.dt.strftime("%Y-%m")
-    pairs = pd.DataFrame({"period": period, "score": score, "actual": actual,
-                              "signed": actual if event else np.sign(score) * actual})
-    pairs = pairs.loc[np.isfinite(score) & np.isfinite(actual)]
-    groups = pairs.groupby("period")
-    periods = groups.agg(events=("score", "size"), directional_bps=("signed", "mean"))
-    periods["directional_bps"] *= 10000
-
-    ranks = groups[["score", "actual"]].rank()
-    centered = ranks - ranks.groupby(pairs.period).transform("mean")
-    product = (centered.score * centered.actual).groupby(pairs.period).sum()
-    squares = centered.pow(2).groupby(pairs.period).sum()
-    periods["rank_ic"] = product / np.sqrt(squares.score * squares.actual)
-
-    midpoint = (groups.score.transform("size") + 1) / 2
-    low = pairs.actual.where(groups.score.rank(method="max") < midpoint)
-    high = pairs.actual.where(groups.score.rank(method="min") > midpoint)
-    periods["spread_bps"] = (high.groupby(pairs.period).mean() - low.groupby(pairs.period).mean()) * 10000
-    ic = periods.rank_ic
-    deviation = ic.std() if ic.nunique() > 1 else np.nan
-    summary = {"events": len(pairs), "valid_periods": int(ic.count()), "rank_ic": ic.mean(),
-                   "icir": ic.mean() / deviation if deviation > 0 else np.nan,
-                   "spread_bps": periods.spread_bps.mean(), "directional_bps": pairs.signed.mean() * 10000}
-    return summary, periods.reset_index()
+    result = _core_evaluate_factor(samples, mode=mode)
+    periods = pd.DataFrame(result.periods, columns=_PERIOD_COLUMNS)
+    if periods.empty:
+        periods = periods.astype({
+            "period": "datetime64[us]" if mode == "cross_sectional" else "str",
+            "events": "int64", "directional_bps": "float64",
+            "rank_ic": "float64", "spread_bps": "float64",
+        })
+    return dict(result.summary), periods

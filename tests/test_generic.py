@@ -17,6 +17,7 @@ def forecasts():
 
 
 def evaluate(path, signals, labels):
+    path.mkdir(parents=True, exist_ok=True)
     signals.to_csv(path / "signals.csv", index=False)
     labels.to_csv(path / "labels.csv", index=False)
     return run(path / "signals.csv", path / "labels.csv")
@@ -74,10 +75,10 @@ def test_common_months_and_missing_pairs(tmp_path, forecasts):
     signals, labels = forecasts
     signals.loc[[5, 6], "score"] = 0.
     result = evaluate(tmp_path, signals.drop(9), labels)
-    assert result["metrics"].valid_months.tolist() == [1, 1]
+    assert result["metrics"].valid_months.tolist() == [2, 1]
     assert result["metrics"].n.tolist() == [4, 4]
     assert set(result["exclusions"].reason) == {
-        "constant_score", "peer_constant_score", "missing_signal", "unpaired"}
+        "constant_score", "missing_signal", "unpaired"}
     assert result["coverage"].missing_signal.sum() == 1
     result = evaluate(tmp_path, signals, labels.drop(4))
     assert result["coverage"].missing_label.sum() == 2
@@ -105,9 +106,9 @@ def test_definition_and_version(tmp_path, forecasts):
 
 
 @pytest.mark.parametrize("side,column,value", [
-    (0, "score", np.inf), (0, "horizon", 0), (0, "model_id", " "),
+    (0, "score", "not-a-number"), (0, "horizon", 0), (0, "model_id", " "),
     (0, "fold", ""), (0, "available_at", "2025-01-08T18:00:00"),
-    (1, "actual", np.nan), (1, "exit", "2025-01-08"),
+    (1, "actual", "bad-text"), (1, "exit", "2025-01-08"),
     (1, "entry", "2025-01-10"), (1, "date", "2025-02-30"),
 ])
 def test_bad_cell(tmp_path, forecasts, side, column, value):
@@ -115,6 +116,60 @@ def test_bad_cell(tmp_path, forecasts, side, column, value):
     forecasts[side].loc[0, column] = value
     with pytest.raises(ValueError):
         evaluate(tmp_path, *forecasts)
+
+
+@pytest.mark.parametrize("side,column,value", [
+    (0, "score", np.nan), (0, "score", np.inf), (0, "score", -np.inf),
+    (1, "actual", np.nan), (1, "actual", np.inf),
+])
+def test_nonfinite_values_drop_with_exclusions(tmp_path, forecasts, side, column, value):
+    signals, labels = forecasts
+    clean_signals = signals.copy()
+    clean_labels = labels.copy()
+    if side == 0:
+        signals.loc[0, "score"] = value
+    else:
+        labels.loc[0, "actual"] = value
+    result = evaluate(tmp_path, signals, labels)
+    assert "icir" in result["metrics"]
+    assert result["metrics"].rank_ic.notna().all()
+    nonfinite = result["exclusions"].query("reason == 'non_finite_pair'")
+    expected_models = {"NA"} if side == 0 else {"NA", "Unseen"}
+    assert set(nonfinite.model_id) == expected_models
+    assert (nonfinite.date == signals.date.iloc[0]).all()
+    assert len(nonfinite) == len(expected_models)
+    day = signals.date.iloc[0]
+    clean = evaluate(tmp_path / "clean", clean_signals.loc[clean_signals.date != day].reset_index(drop=True),
+                     clean_labels.loc[clean_labels.date != day].reset_index(drop=True))
+    for key in ("n", "mae", "hits", "hit_rate", "rank_ic", "low_return", "high_return"):
+        np.testing.assert_allclose(result["metrics"][key], clean["metrics"][key], equal_nan=True)
+    assert result["metrics"].n.tolist() == [4, 4]
+
+
+def test_grouping_options_and_unknown_option(tmp_path):
+    dates = pd.to_datetime(["2025-01-02", "2025-01-03", "2025-02-03",
+                            "2025-02-04", "2025-02-05", "2025-02-06"])
+    labels = pd.DataFrame(dict(date=dates, symbol="AU", horizon=1, entry=dates + pd.Timedelta(days=1),
+                               exit=dates + pd.Timedelta(days=2), actual=[1., 2., 10., 20., 30., 40.]))
+    signals = labels[["date", "symbol", "horizon"]].assign(
+        available_at="", score=[1., 2., 100., 200., 300., 400.], model_id="m", fold="f")
+    eq = evaluate(tmp_path / "eq", signals, labels)
+    signals_path = tmp_path / "signals.csv"
+    labels_path = tmp_path / "labels.csv"
+    signals.to_csv(signals_path, index=False)
+    labels.to_csv(labels_path, index=False)
+    from joseph_copilot.generic import run
+    pooled = run(signals_path, labels_path, grouping="pooled")
+    for key in ("rank_ic", "monthly_ic", "icir", "hit_rate", "mae"):
+        left, right = eq["metrics"][key].iloc[0], pooled["metrics"][key].iloc[0]
+        if key == "monthly_ic":
+            assert left == right
+        else:
+            assert (np.isnan(left) and np.isnan(right)) or left == right
+    assert (eq["metrics"].factor_return.iloc[0] != pooled["metrics"].factor_return.iloc[0]
+            or eq["groups"].mean_return.iloc[0] != pooled["groups"].mean_return.iloc[0])
+    with pytest.raises(ValueError, match="grouping"):
+        run(signals_path, labels_path, grouping="tercile")
 
 
 def test_wrong_keys_and_duplicates(tmp_path, forecasts):
