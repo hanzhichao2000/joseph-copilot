@@ -197,6 +197,12 @@ def main(argv=None):
         detail = f"{exc}; joseph-mini 核心依赖加载失败：{_install_command('mini')}\n" + _FREE_ALTERNATIVE
         print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)
         return 1
+    except PermissionError:
+        detail = ("文件读取或写入权限不足，评估操作无法完成。请检查输入文件的读取及目录遍历权限，"
+                  "以及输出目录的写入权限，或选择可访问的输入和输出路径后重试。"
+                  "可使用免费合成数据运行 joseph-copilot evaluate --demo，并指定可写的 --output 目录。")
+        print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)
+        return 1
     except (OSError, ValueError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 1

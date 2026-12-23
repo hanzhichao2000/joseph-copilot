@@ -131,7 +131,8 @@ standard deviation (`ddof=1`) when that deviation exceeds `1e-12`, else missing.
 
 When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Confirm it belongs to the same series before
-relying on it.
+relying on it. If file access is denied, the CLI explains how to restore access
+or run the free synthetic demo with a writable output directory.
 
 ## Contributing
 
