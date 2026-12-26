@@ -7,10 +7,10 @@ name = "joseph-copilot"
 version = "0.1.0"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.11"
-dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@main"]
+dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@v0.6.3"]
 
 [project.optional-dependencies]
-dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@main"]
+dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@v0.4.4"]
 
 [project.scripts]
 joseph-copilot = "joseph_copilot.copilot:main"
