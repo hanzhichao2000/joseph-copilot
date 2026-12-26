@@ -86,7 +86,7 @@ dependencies = [
 
 [[package]]
 name = "joseph-copilot"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
     { name = "joseph-mini" },
@@ -108,8 +108,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "joseph-dal", marker = "extra == 'dal'", git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.4" },
-    { name = "joseph-mini", git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.3" },
+    { name = "joseph-dal", marker = "extra == 'dal'", git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.5" },
+    { name = "joseph-mini", git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.4" },
     { name = "numpy" },
     { name = "pandas", specifier = ">=3.1.2" },
 ]
@@ -123,8 +123,8 @@ dev = [
 
 [[package]]
 name = "joseph-dal"
-version = "0.4.4"
-source = { git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.4#0748b275178a58c0e3546a6cd47c82a009129c58" }
+version = "0.4.5"
+source = { git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.5#0c9e1b2361378aed01542d6a8d82580c86b320c5" }
 dependencies = [
     { name = "joseph-api" },
 ]
@@ -148,8 +148,8 @@ dependencies = [
 
 [[package]]
 name = "joseph-mini"
-version = "0.6.3"
-source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.3#40f0f8483256a40fef850378f758ff97a64bc4a3" }
+version = "0.6.4"
+source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.4#f3f63e08da298f53a9ab9f65f521f0ccdae023fd" }
 dependencies = [
     { name = "joseph-api" },
     { name = "joseph-dal" },
