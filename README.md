@@ -39,9 +39,12 @@ Requires Python 3.11+. Install from the public repository:
 pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
 ```
 
-`joseph-mini` is a required core dependency (referenced from upstream `main`
-during development); Mini batch and paired signal evaluation are included in the
-standard install command above.
+This installs the latest release from the public repository. To reproduce a
+verified dependency combination, pin a release tag, for example
+`git+https://github.com/hanzhichao2000/joseph-copilot.git@v0.1.1`.
+`joseph-mini` is a required core dependency (pinned to a released tag, like the
+other Joseph packages); Mini batch and paired signal evaluation are included in
+the standard install command above.
 
 Optional extras:
 
