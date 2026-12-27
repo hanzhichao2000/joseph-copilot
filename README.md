@@ -39,9 +39,18 @@ Requires Python 3.11+. Install from the public repository:
 pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
 ```
 
-This installs the latest release from the public repository. To reproduce a
-verified dependency combination, pin a release tag, for example
-`git+https://github.com/hanzhichao2000/joseph-copilot.git@v0.1.1`.
+The unpinned command follows the repository's default branch. To install
+Copilot 0.1.2 with Mini 0.6.5 and DAL 0.4.6, select the release tag:
+
+```sh
+pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git@v0.1.2"
+```
+
+Mini 0.6.5 removes `ComposedDecision.decision_timing`. Upgrade readers
+before sharing new composed decision results. The timing and look-ahead
+fields can both be null. Check the gateway configuration for execution
+timing. The existing ledger reconciliation checks still apply.
+
 `joseph-mini` is a required core dependency (pinned to a released tag, like the
 other Joseph packages); Mini batch and paired signal evaluation are included in
 the standard install command above.

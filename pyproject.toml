@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "joseph-copilot"
-version = "0.1.1"
+version = "0.1.2"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.11"
-dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@v0.6.4"]
+dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@v0.6.5"]
 
 [project.optional-dependencies]
-dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@v0.4.5"]
+dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@v0.4.6"]
 
 [project.scripts]
 joseph-copilot = "joseph_copilot.copilot:main"
