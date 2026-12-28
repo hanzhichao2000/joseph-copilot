@@ -6,6 +6,15 @@ For a fast replay summarize each stage and pause only for unresolved decisions.
 For a first lesson pause after each notebook. For a no-account demo use only
 synthetic inputs and skip credential setup.
 
+The free offline path is a smoke test, not a substitute for the five notebooks:
+`evaluate --demo` only proves that the installation and the evaluation flow
+work, and its report is labelled `SYNTHETIC — workflow check only`. The
+notebooks in "Run the five notebooks" need local historical inputs and are not
+available on the free path; if they are missing, say so and keep the lesson on
+the synthetic material below (and, optionally, the learner's own synthetic
+predictions CSV through the evaluation guide) instead of claiming the notebooks
+ran.
+
 ## Prepare a workspace
 
 1. Explain the next commands. In a new research directory reuse an isolated

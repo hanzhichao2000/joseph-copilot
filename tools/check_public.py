@@ -11,6 +11,7 @@ LICENSE
 INSTALL.md
 README.md
 joseph_copilot/__init__.py
+joseph_copilot/charts.py
 joseph_copilot/copilot.py
 joseph_copilot/demo.py
 joseph_copilot/factor.py
@@ -34,6 +35,7 @@ tests/test_evaluation_strategy.py
 tests/test_generic.py
 tests/test_imports.py
 tests/test_public_check.py
+tests/test_report_charts.py
 tools/check_public.py
 uv.lock
 """.split())

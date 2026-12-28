@@ -69,6 +69,39 @@ The pip command ignores pip environment options and configuration files; it
 installs into the new venv. Never reuse a failed candidate directory; choose a new one after fixing the
 cause. Do not activate the environment or use an unqualified `pip` or CLI.
 
+### If the package index is unreachable
+
+`--isolated` ignores pip configuration files, so pip contacts `pypi.org`
+directly. If that index is blocked (common in mainland China), dependency
+resolution fails with `No matching distribution found` for a dependency such
+as `pydantic`. Keep `--isolated` and add an explicit mirror to the same
+command; Git clones of the public repositories still use GitHub.
+
+Replace only the `pip ... install` step in the candidate commands above.
+
+macOS or Linux:
+
+```sh
+PIP_CONFIG_FILE=/dev/null "$COPILOT_PY" -I -X utf8 -m pip --isolated install \
+    --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+    "git+https://github.com/hanzhichao2000/joseph-copilot.git@$COPILOT_COMMIT"
+```
+
+Windows PowerShell (inside the same block, keeping the `PIP_CONFIG_FILE` and
+`$LASTEXITCODE` handling):
+
+```powershell
+& $env:COPILOT_PY -I -X utf8 -m pip --isolated install `
+    --index-url https://pypi.tuna.tsinghua.edu.cn/simple `
+    "git+https://github.com/hanzhichao2000/joseph-copilot.git@$env:COPILOT_COMMIT"
+```
+
+`https://mirror.sjtu.edu.cn/pypi/web/simple` is an alternative mirror. The
+first install resolves the pinned Joseph dependencies from several Git
+repositories (about eight at v0.1.4) and can take several minutes (roughly
+4–5 minutes on a typical connection). If it fails, keep the failed directory
+and retry from a new candidate slot.
+
 ## Verify the candidate
 
 Run the following commands in order. The verification program checks the
@@ -97,6 +130,14 @@ for name in ("SKILL.md", "data.md", "evaluation.md", "lesson.md"):
 assert (skills / "joseph-robustness/SKILL.md").is_file()
 print("python:", sys.executable, "version:", package.version)
 print("commit:", source["vcs_info"]["commit_id"], "skills:", skills)
+receipt = {
+    "python": sys.executable,
+    "version": package.version,
+    "commit": source["vcs_info"]["commit_id"],
+    "skills": str(skills),
+}
+(Path(os.environ["COPILOT_SLOT"]) / "receipt.json").write_text(
+    json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 PYVERIFY
 "$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot doctor > "$COPILOT_SLOT/doctor.json"
 "$COPILOT_PY" -I -X utf8 -c 'import json,os,pathlib; p=pathlib.Path(os.environ["COPILOT_SLOT"]); d=json.loads((p/"doctor.json").read_text(encoding="utf-8")); assert d["free_path"] is True; print("free_path:", d["free_path"])'
@@ -127,6 +168,14 @@ for name in ("SKILL.md", "data.md", "evaluation.md", "lesson.md"):
 assert (skills / "joseph-robustness/SKILL.md").is_file()
 print("python:", sys.executable, "version:", package.version)
 print("commit:", source["vcs_info"]["commit_id"], "skills:", skills)
+receipt = {
+    "python": sys.executable,
+    "version": package.version,
+    "commit": source["vcs_info"]["commit_id"],
+    "skills": str(skills),
+}
+(Path(os.environ["COPILOT_SLOT"]) / "receipt.json").write_text(
+    json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 '@ | & $env:COPILOT_PY -I -X utf8 -
 if ($LASTEXITCODE -ne 0) { throw 'Source verification failed' }
 @'
@@ -163,7 +212,8 @@ the previous environment, its Skills and all research files unchanged.
 ## Use and switch
 
 Record the verified interpreter path, commit, Skill directory and demo result
-as one candidate. Use that absolute interpreter with
+as one candidate; the verification step writes them to `receipt.json` in the
+candidate slot. Use that absolute interpreter with
 `-I -X utf8 -m joseph_copilot.copilot` for CLI calls. Point your host at the printed Skill directory from the same
 candidate, using its existing Skill installation or discovery mechanism if it
 supports selecting a local directory. Include the four primary files together;
