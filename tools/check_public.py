@@ -8,6 +8,7 @@ ALLOWED = frozenset("""
 .gitignore
 .pre-commit-config.yaml
 LICENSE
+INSTALL.md
 README.md
 joseph_copilot/__init__.py
 joseph_copilot/copilot.py
