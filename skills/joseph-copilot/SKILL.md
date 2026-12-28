@@ -1,6 +1,6 @@
 ---
 name: joseph-copilot
-description: Evaluate local financial model predictions, signals and labels offline with Joseph Copilot. Use for predictions.csv, signals.csv or labels.csv even when Joseph is unnamed. 判断模型是否有预测能力、检查预测结果和标签的数据问题、配对信号评估、Rank IC、MAE、方向命中率、因子收益、分组收益、标准 Mini 结果评估，离线合成演示、从零复刻 ETF 动量、逐笔对账、五课 Notebook 教学。 Use for guided ETF replication, dual momentum, learning how to backtest in Jupyter, or resuming an interrupted evaluation or lesson. Natural requests such as “check whether my predictions work”, “teach me an ETF backtest”, and “continue my ETF backtest lesson” can invoke this skill without naming Joseph.
+description: Install or upgrade Joseph Copilot when explicitly requested, including 安装 Joseph Copilot and 升级 Joseph Copilot. Evaluate local financial model predictions, signals and labels offline with Joseph Copilot. Use for predictions.csv, signals.csv or labels.csv even when Joseph is unnamed. 判断模型是否有预测能力、检查预测结果和标签的数据问题、配对信号评估、Rank IC、MAE、方向命中率、因子收益、分组收益、标准 Mini 结果评估，离线合成演示、从零复刻 ETF 动量、逐笔对账、五课 Notebook 教学。 Use for guided ETF replication, dual momentum, learning how to backtest in Jupyter, or resuming an interrupted evaluation or lesson. Natural requests such as “check whether my predictions work”, “teach me an ETF backtest”, and “continue my ETF backtest lesson” can invoke this skill without naming Joseph.
 ---
 
 # Joseph Copilot
