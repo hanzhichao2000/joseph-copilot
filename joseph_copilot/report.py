@@ -118,8 +118,7 @@ def _batch(result_dir):
     ) or not all(isinstance(manifest.get(key), str) for key in ("start", "end")):
         raise ValueError("Expected a Mini batch manifest with instances and a date range")
     info = {"replay": "batch", "start": manifest["start"], "end": manifest["end"],
-            "instances": len(manifest["instances"]), "factor_evaluation": False}
-    factors = ""
+            "instances": len(manifest["instances"])}
     result = evaluate_strategy(result_dir)
     modes = {"as_booked": "按入账", "add_back_fees": "加回手续费"}
     metrics = result.metrics.replace({"mode": modes})
@@ -139,13 +138,12 @@ def _batch(result_dir):
         excluded = f"<p>以下实例涉及资金划拨或初始资金为零，未单独评分，仍计入组合：{escape('、'.join(result.excluded_instances))}</p>"
     if result.fractional_fills:
         costs += f"<p>组合中有 {result.fractional_fills} 笔非整数手成交，尚未验证整数手约束下的表现。</p>"
-    title = "B　完整策略" if factors else "完整策略"
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini 策略评估</title><style>{_STYLE}</style></head><body>
 <main class="mini-report"><header><strong>JOSEPH MINI　/　{_source(manifest)}</strong>
 <h1>策略评估</h1>回放区间　{escape(manifest['start'])} 至 {escape(manifest['end'])}</header>
-{factors}<section><h2>{title} · 累计净值</h2>{_chart(result.curves)}
+<section><h2>完整策略 · 累计净值</h2>{_chart(result.curves)}
 <p>按入账口径，初始净值为 1，横轴按观测日等距排列。Portfolio 表示组合。</p>{excluded}</section>
 <section><h2>收益与风险</h2>{performance}
 <p>年化收益按实际日历跨度复利计算，短样本年化结果可能失真。波动率、Sharpe 与 Sortino 按每年 252 个交易日计算，

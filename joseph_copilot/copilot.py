@@ -26,14 +26,35 @@ def _install_command(extra):
     return f'pip install "joseph-copilot[{extra}] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"'
 
 
+def _module_available(name):
+    from importlib.util import find_spec
+
+    try:
+        return find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def _doctor():
     """Report the free path and core/optional capabilities without importing optional packages."""
     from . import generic, signal_report
 
     mini_version = _distribution_version("joseph-mini")
+    factor_ready = _module_available("joseph_mini.experimental.factor_evaluation")
+    portfolio_ready = _module_available("joseph_mini.experimental.analytics")
     capabilities = [
-        {"capability": "paired_evaluation", "available": callable(generic.run),
+        {"capability": "paired_evaluation", "layer": "signal", "available": callable(generic.run),
          "operations": ["evaluate --demo", "evaluate predictions.csv --labels labels.csv"]},
+        {"capability": "factor_evaluation", "layer": "factor", "available": factor_ready,
+         "modes": ["cross_sectional", "time_series", "event_strength"],
+         "operations": ["evaluate factor.csv --target factor --mode cross_sectional|time_series|event_strength"]},
+        {"capability": "ideal_portfolio", "layer": "ideal_portfolio", "available": portfolio_ready,
+         "methods": ["weights", "equal_weight"],
+         "operations": ["evaluate ./portfolio --target portfolio",
+                        "evaluate weights.csv --returns returns.csv --target portfolio",
+                        "evaluate eligible.csv --levels levels.csv --target portfolio --method equal_weight"]},
+        {"capability": "funded_account", "layer": "funded_account", "available": mini_version is not None,
+         "operations": ["evaluate ./batch --target mini"]},
         {"capability": "signal_report", "available": callable(signal_report.render_signal_report),
          "operations": ["report.html"]},
         {"capability": "joseph-mini", "core": True, "installed": mini_version is not None,
@@ -117,15 +138,59 @@ def _evaluate(args):
     output = (args.output or Path("demo-results" if args.demo else "signal-results")).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"{output} already exists. Choose a new --output directory.")
+    factor_mode = getattr(args, "mode", None)
+    method = getattr(args, "method", None)
+    returns = getattr(args, "returns", None)
+    levels = getattr(args, "levels", None)
     target = args.target
     if not args.demo and target is None:
-        if args.labels or not args.signals.is_dir():
+        if factor_mode:
+            target = "factor"
+        elif returns or levels:
+            target = "portfolio"
+        elif args.labels or not args.signals.is_dir():
             target = "paired"
         else:
-            raise ValueError("目录的评估目标不明确；请指定 --target paired 或 --target mini，然后重试同一任务。")
+            raise ValueError(
+                "目录的评估目标不明确；请指定 --target paired 或 --target mini，然后重试同一任务。"
+                "因子评估使用 --target factor 并传入样本 CSV；理想组合使用 --target portfolio。"
+            )
+    if target == "factor":
+        if args.labels:
+            raise ValueError("因子评估不使用 --labels；请提供 timestamp,score,forward_return 等样本列，并以 --target factor 重试。")
+        if returns or levels or method:
+            raise ValueError("--returns、--levels 和 --method 仅用于 --target portfolio；请移除后以 --target factor 重试。")
+        if not factor_mode:
+            raise ValueError(
+                "因子评估需要 --mode cross_sectional、time_series 或 event_strength；"
+                "请补充 --mode 后以 --target factor 重试。"
+            )
+        try:
+            from .factor import run_factor
+
+            return run_factor(args.signals, factor_mode, output)
+        except ImportError as exc:
+            raise ValueError(
+                f"因子评估核心依赖 joseph-mini 加载失败，请重新安装：{_install_command('mini')}\n"
+                "修复后请使用原输入和 --target factor 重试。") from exc
+    if target == "portfolio":
+        if args.labels:
+            raise ValueError("理想组合不使用 --labels；请提供权重/收益或 eligible/levels 配对矩阵，并以 --target portfolio 重试。")
+        if factor_mode:
+            raise ValueError("--mode 仅用于 --target factor；请移除后以 --target portfolio 重试。")
+        try:
+            from .portfolio import run_portfolio
+
+            return run_portfolio(args.signals, output, method=method, returns=returns, levels=levels)
+        except ImportError as exc:
+            raise ValueError(
+                f"理想组合核心依赖 joseph-mini 加载失败，请重新安装：{_install_command('mini')}\n"
+                "修复后请使用原输入和 --target portfolio 重试。") from exc
     if target == "mini":
         if args.labels:
             raise ValueError("Mini batch results do not accept --labels.")
+        if factor_mode or method or returns or levels:
+            raise ValueError("--mode、--method、--returns 和 --levels 不适用于 --target mini；请移除后以 --target mini 重试。")
         if not args.signals.is_dir():
             raise ValueError("Mini 目标需要 batch 目录；请修正输入后以 --target mini 重试。")
         for name in ("run.json", "manifest.json"):
@@ -139,6 +204,8 @@ def _evaluate(args):
             raise ValueError(
                 f"Mini 评估核心依赖 joseph-mini 加载失败，请重新安装：{_install_command('mini')}\n"
                 "修复后请使用原目录和 --target mini 重试。") from exc
+    if factor_mode or method or returns or levels:
+        raise ValueError("--mode 仅用于 --target factor；--method、--returns、--levels 仅用于 --target portfolio；请移除后以 --target paired 重试。")
     from .signal_report import render_signal_report
 
     if args.demo:
@@ -191,18 +258,39 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="joseph-copilot", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     doctor = commands.add_parser("doctor", help="Report the free path and core and optional capabilities")
-    evaluate = commands.add_parser("evaluate", help="Write an offline signal report")
+    evaluate = commands.add_parser(
+        "evaluate", help="Write an offline report for one evaluation layer",
+        description="Evaluate one of three layers: signal/factor diagnostics, ideal portfolio, or funded account.",
+        epilog="Targets: paired (layer 1 signals/labels), factor (layer 1 factor diagnostics, requires --mode), "
+               "portfolio (layer 2 frictionless ideal portfolio, default method weights), "
+               "mini (layer 3 funded account from a Mini batch directory). "
+               "The synthetic --demo only covers layer 1 paired signals and labels.",
+    )
     source = evaluate.add_mutually_exclusive_group(required=True)
     source.add_argument("signals", nargs="?", type=Path,
-                        help="Seven-column CSV, signals/labels directory or Mini batch result directory")
-    source.add_argument("--demo", action="store_true", help="Evaluate built-in synthetic signals offline")
-    evaluate.add_argument("--target", choices=("paired", "mini"), help="Explicit evaluation target; required for directories unless --labels specifies paired evaluation")
-    evaluate.add_argument("--labels", type=Path, help="Independent returns CSV (default sibling labels.csv). "
+                        help="Paired CSV/directory, factor sample CSV, ideal-portfolio weights or eligible CSV, "
+                             "or Mini batch result directory")
+    source.add_argument("--demo", action="store_true", help="Evaluate built-in synthetic paired signals offline (layer 1 only)")
+    evaluate.add_argument("--target", choices=("paired", "mini", "factor", "portfolio"),
+                          help="Explicit evaluation target: paired (layer 1), factor (layer 1), "
+                               "portfolio (layer 2) or mini (layer 3 funded account). Required for directories "
+                               "unless one of --labels, --mode, --returns, --levels selects the target")
+    evaluate.add_argument("--mode", choices=("cross_sectional", "time_series", "event_strength"),
+                          help="Factor mode; required with --target factor and selects factor when --target is omitted")
+    evaluate.add_argument("--method", choices=("weights", "equal_weight"),
+                          help="Ideal-portfolio method for --target portfolio (default weights; "
+                               "inferred from --levels or directory files)")
+    evaluate.add_argument("--returns", type=Path, help="Returns matrix CSV for --target portfolio --method weights")
+    evaluate.add_argument("--levels", type=Path,
+                          help="Total-return levels matrix CSV for --target portfolio --method equal_weight")
+    evaluate.add_argument("--labels", type=Path, help="Independent returns CSV for paired evaluation (default sibling labels.csv). "
                           "Supply matching labels for the same series.")
     evaluate.add_argument("--output", type=Path, help="New output directory (default demo-results or signal-results)")
     args = parser.parse_args(argv)
-    if args.command == "evaluate" and args.demo and (args.labels or args.target):
-        parser.error("--labels and --target require an external forecast file or directory")
+    if args.command == "evaluate" and args.demo and (
+        args.labels or args.target or args.mode or args.method or args.returns or args.levels
+    ):
+        parser.error("--labels, --target, --mode, --method, --returns and --levels require an external file or directory")
     try:
         info = _doctor() if args.command == "doctor" else _evaluate(args)
     except ImportError as exc:

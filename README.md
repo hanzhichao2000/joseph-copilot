@@ -37,21 +37,39 @@ Command names below use `joseph-copilot` as shorthand; use the recorded
 interpreter as shown in Quickstart, including in a fresh host session.
 
 - `joseph-copilot doctor` reports the free path, the bundled `joseph-mini` core
-  version and which optional capabilities are installed, without importing
-  optional packages or printing credentials.
-- `joseph-copilot evaluate --demo` evaluates built-in synthetic signals offline
-  and writes an HTML report, metric tables and a run receipt, marked synthetic.
+  version, the three evaluation layers and which optional capabilities are
+  installed, without importing optional packages or printing credentials.
+- `joseph-copilot evaluate --demo` evaluates built-in synthetic paired signals
+  offline and writes an HTML report, metric tables and a run receipt, marked
+  synthetic. The demo covers only layer 1 paired signals and labels.
 - `joseph-copilot evaluate predictions.csv --labels outcomes.csv` evaluates your
-  own signals against paired labels (Rank IC, MAE, directional hit rate, factor
-  return, group returns, coverage and exclusions per model × symbol × horizon).
+  own signals against paired labels (layer 1: Rank IC, MAE, directional hit
+  rate, factor return, group returns, coverage and exclusions per model × symbol × horizon).
+- `joseph-copilot evaluate factor.csv --target factor --mode cross_sectional`
+  evaluates factor samples in one of three modes (`cross_sectional`,
+  `time_series`, `event_strength`) and writes a factor diagnostic report
+  (layer 1: Rank IC, ICIR, directional return and spread bps per period).
+- `joseph-copilot evaluate ./portfolio --target portfolio` evaluates an ideal
+  frictionless portfolio (layer 2) from `weights.csv` + `returns.csv` (method
+  `weights`, default) or `eligible.csv` + `levels.csv` (method `equal_weight`).
+  Fractional exposure is allowed and no fees, lots or cash constraints apply.
 - `joseph-copilot evaluate ./batch --target mini` evaluates a standard Mini
-  batch result using the built-in `joseph-mini` core dependency.
+  batch result (layer 3 funded account) using the built-in `joseph-mini` core dependency.
 
-For directory inputs, specify `--target mini` for a Mini run or
-`--target paired` for signals and labels. Passing `--labels` also selects
-paired evaluation. If a check fails, correct the input and retry the same target.
-If a write fails partway through, keep the partial files and select a new
-`--output` directory for the retry.
+The three layers stay separate; never present one layer's numbers as another's:
+
+| Layer | Question | Target |
+|---|---|---|
+| 1 Signal / Factor | Do scores rank or predict forward returns? | `--target paired`, `--demo`, `--target factor --mode ...` |
+| 2 Ideal portfolio | What would frictionless weights earn? | `--target portfolio [--method weights\|equal_weight]` |
+| 3 Funded account | What did a whole-lot account earn after fees and cash constraints? | `--target mini` |
+
+For directory inputs, specify `--target mini` for a Mini run, `--target paired`
+for signals and labels, or `--target portfolio` for matrix files. Passing
+`--labels` selects paired evaluation, `--mode` selects factor evaluation, and
+`--returns` or `--levels` selects ideal portfolio evaluation. If a check fails,
+correct the input and retry the same target. If a write fails partway through,
+keep the partial files and select a new `--output` directory for the retry.
 
 The `joseph-dal` cached market-data CLI is an optional extra and degrades
 honestly: a missing `dal` extra affects only market-data queries and never the
@@ -196,6 +214,48 @@ When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Confirm it belongs to the same series before
 relying on it. If file access is denied, the CLI explains how to restore access
 or run the free synthetic demo with a writable output directory.
+
+### Factor samples (layer 1, `--target factor`)
+
+`factor.csv` needs `timestamp,score,forward_return`, plus `symbol` for
+`cross_sectional` and `direction` (`+1`/`-1`) for `event_strength`:
+
+```csv
+timestamp,symbol,score,forward_return
+2025-01-02,510050,0.10,0.02
+2025-01-02,510300,0.05,0.03
+```
+
+```sh
+joseph-copilot evaluate factor.csv --target factor --mode cross_sectional --output ./factor-results
+```
+
+Outputs: `report.html`, `summary.csv`, `periods.csv` and `run.json`.
+Non-finite score/return pairs are dropped and counted as
+`non_finite_dropped`; bps means basis points (1 bp = 0.01%). Factor diagnostics
+describe sample ranking relationships, not account returns.
+
+### Ideal portfolio (layer 2, `--target portfolio`)
+
+Wide matrices have a `date` first column and one column per asset; dates must
+be unique, strictly increasing and identical across the pair, and asset columns
+must match. For method `weights` (default), row t weights earn row t+1
+close-to-close returns; weights are non-negative and sum to at most 1 per row,
+unallocated capital earns 0, and unheld asset returns may be blank. For method
+`equal_weight`, every row with an eligible asset resets to equal weight and
+holdings drift between rows. Both are frictionless: fractional shares allowed,
+no fees, lots or cash constraints.
+
+```sh
+joseph-copilot evaluate ./portfolio --target portfolio --output ./portfolio-results
+joseph-copilot evaluate weights.csv --returns returns.csv --target portfolio --output ./portfolio-results
+joseph-copilot evaluate eligible.csv --levels levels.csv --target portfolio --method equal_weight --output ./portfolio-results
+```
+
+Outputs: `report.html`, `metrics.csv`, `nav.csv`, `annual.csv` and `run.json`.
+The ideal portfolio is not a funded account; use `--target mini` for whole-lot
+fills, fees and cash constraints. Full rules are in
+[the evaluation guide](skills/joseph-copilot/evaluation.md).
 
 ## Contributing
 

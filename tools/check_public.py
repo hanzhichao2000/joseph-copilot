@@ -17,6 +17,7 @@ joseph_copilot/demo.py
 joseph_copilot/factor.py
 joseph_copilot/generic.py
 joseph_copilot/metrics.py
+joseph_copilot/portfolio.py
 joseph_copilot/report.py
 joseph_copilot/signal_report.py
 joseph_copilot/strategy.py
@@ -27,8 +28,9 @@ skills/joseph-copilot/lesson.md
 skills/joseph-copilot/evaluation.md
 skills/joseph-copilot/data.md
 skills/joseph-robustness/SKILL.md
-tests/test_robustness_skill.py
+tests/test_capability_docs.py
 tests/test_cli.py
+tests/test_cli_layers.py
 tests/test_evaluate.py
 tests/test_evaluation_factor.py
 tests/test_evaluation_strategy.py
@@ -36,6 +38,7 @@ tests/test_generic.py
 tests/test_imports.py
 tests/test_public_check.py
 tests/test_report_charts.py
+tests/test_robustness_skill.py
 tools/check_public.py
 uv.lock
 """.split())
