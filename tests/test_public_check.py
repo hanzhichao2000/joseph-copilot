@@ -56,7 +56,7 @@ def test_install_block_refuses_existing_slot(tmp_path):
 
     guide = (Path(__file__).resolve().parents[1] / "INSTALL.md").read_text(encoding="utf-8")
     block = guide.split("## Create a candidate", 1)[1].split("```sh\n", 1)[1].split("\n```", 1)[0]
-    slot = tmp_path / "copilot installs" / "v0.1.4-first"
+    slot = tmp_path / "copilot installs" / "v0.1.5-first"
     slot.mkdir(parents=True)
     sentinel = slot / "keep.txt"
     sentinel.write_text("user changes")
