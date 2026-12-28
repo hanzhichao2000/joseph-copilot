@@ -46,8 +46,7 @@ timestamp,symbol,score,forward_return
     assert summary.spread_bps == pytest.approx(-100) and summary.directional_bps == pytest.approx(250)
     periods = pd.read_csv(out / "periods.csv")
     assert periods.events.tolist() == [2, 2]
-    html = (out / "report.html").read_text(encoding="utf-8")
-    assert "第 1 层" in html and "<script" not in html and "不能证明未来预测能力" in html
+    assert {item.name for item in out.iterdir()} == {"summary.csv", "periods.csv", "run.json"}
 
 
 def test_factor_cli_time_series_and_event_strength(tmp_path):

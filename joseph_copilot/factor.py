@@ -2,22 +2,14 @@
 import csv
 import json
 from hashlib import sha256
-from html import escape
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from joseph_mini.experimental.factor_evaluation import evaluate_factor as _core_evaluate_factor
 
-from .report import _STYLE, _table
-
 _PERIOD_COLUMNS = ["period", "events", "directional_bps", "rank_ic", "spread_bps"]
 _SUMMARY_COLUMNS = ["events", "valid_periods", "rank_ic", "icir", "spread_bps", "directional_bps"]
-_MODE_LABELS = {
-    "cross_sectional": "横截面：同一时点多个品种按评分排序",
-    "time_series": "时间序列：单一品种按自然月比较评分与未来收益",
-    "event_strength": "事件强度：按方向调整后比较绝对评分与带符号收益",
-}
 
 
 def _local(index):
@@ -59,6 +51,17 @@ def forward_returns(bars, minutes):
     return (prices.close.shift(-n) / prices.open.shift(-1) - 1).where(complete).rename("forward_return")
 
 
+def _frames(result, mode):
+    periods = pd.DataFrame(result.periods, columns=_PERIOD_COLUMNS)
+    if periods.empty:
+        periods = periods.astype({
+            "period": "datetime64[us]" if mode == "cross_sectional" else "str",
+            "events": "int64", "directional_bps": "float64",
+            "rank_ic": "float64", "spread_bps": "float64",
+        })
+    return dict(result.summary), periods
+
+
 def evaluate_factor(samples, *, mode):
     """Return a summary dict and per-period DataFrame via the mini factor core.
 
@@ -68,15 +71,7 @@ def evaluate_factor(samples, *, mode):
     returns. Nonfinite score/return pairs are dropped and counted by the core.
     ICIR uses unannualized sample deviation with a 1e-12 noise floor.
     """
-    result = _core_evaluate_factor(samples, mode=mode)
-    periods = pd.DataFrame(result.periods, columns=_PERIOD_COLUMNS)
-    if periods.empty:
-        periods = periods.astype({
-            "period": "datetime64[us]" if mode == "cross_sectional" else "str",
-            "events": "int64", "directional_bps": "float64",
-            "rank_ic": "float64", "spread_bps": "float64",
-        })
-    return dict(result.summary), periods
+    return _frames(_core_evaluate_factor(samples, mode=mode), mode)
 
 
 def _read_samples(path, mode):
@@ -100,58 +95,30 @@ def _read_samples(path, mode):
     return samples
 
 
-def _report(mode, summary, periods, digest):
-    summary_table = _table(
-        pd.DataFrame([summary], columns=_SUMMARY_COLUMNS),
-        {"events": "有效事件数", "valid_periods": "有效周期数", "rank_ic": "Rank IC 均值",
-         "icir": "ICIR", "spread_bps": "高低分组价差 (bps)", "directional_bps": "方向收益 (bps)"},
-        events=".0f", valid_periods=".0f", rank_ic=".4f", icir=".3f",
-        spread_bps=".1f", directional_bps=".1f",
-    )
-    detail = "<p>没有可用的有限评分/收益配对，分周期表为空。</p>" if periods.empty else _table(
-        periods,
-        {"period": "周期", "events": "事件数", "directional_bps": "方向收益 (bps)",
-         "rank_ic": "Rank IC", "spread_bps": "高低分组价差 (bps)"},
-        events=".0f", directional_bps=".1f", rank_ic=".4f", spread_bps=".1f",
-    )
-    return f"""<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>因子评估</title><style>{_STYLE}</style></head><body class="mini-report">
-<header><strong>JOSEPH COPILOT　/　第 1 层 · 信号与因子</strong>
-<h1>因子评估</h1>模式 {escape(mode)}　{escape(_MODE_LABELS[mode])}<br>输入 SHA-256 {escape(digest)}</header>
-<section><h2>汇总指标</h2>{summary_table}<p>事件数与周期数只统计有限的评分/收益配对；
-ICIR 使用未年化的样本标准差（ddof=1），标准差不超过 1e-12 时不可用。收益与价差单位为基点（1 bp = 0.01%）。</p></section>
-<section><h2>分周期结果</h2>{detail}</section>
-<section><h2>风险与限制</h2><p>因子诊断只回答第 1 层问题：评分与未来收益在样本中的排序关系。
-它不计交易成本、整手或资金约束，不能当作组合或账户收益，也不能证明未来预测能力。</p></section>
-</body></html>"""
-
-
 def run_factor(path, mode, output):
-    """Evaluate one factor sample CSV through the Mini core and write tables, report and receipt."""
+    """Evaluate one factor sample CSV through the Mini core and write tables and a receipt."""
     path = Path(path)
     samples = _read_samples(path, mode)
     digest = sha256(path.read_bytes()).hexdigest()
     try:
-        summary, periods = evaluate_factor(samples, mode=mode)
+        result = _core_evaluate_factor(samples, mode=mode)
     except (TypeError, ValueError) as exc:
         raise ValueError(
             f"因子样本校验失败：{exc}；请修正后以 --target factor --mode {mode} 重试。"
         ) from exc
+    summary, periods = _frames(result, mode)
     periods = periods.assign(period=periods["period"].astype(str))
     output = Path(output)
     output.mkdir(mode=0o700, parents=True)
     pd.DataFrame([summary], columns=_SUMMARY_COLUMNS).to_csv(output / "summary.csv", index=False)
     periods.to_csv(output / "periods.csv", index=False)
-    (output / "report.html").write_text(_report(mode, summary, periods, digest), encoding="utf-8")
     info = {
         "target": "factor",
         "mode": mode,
-        "report": str(output / "report.html"),
         "input_sha256": digest,
         "events": int(summary["events"]),
         "valid_periods": int(summary["valid_periods"]),
-        "non_finite_dropped": int(len(samples) - int(summary["events"])),
+        "non_finite_dropped": int(result.non_finite_dropped),
         "periods": len(periods),
     }
     (output / "run.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -92,9 +92,11 @@ joseph-copilot evaluate factor.csv --target factor --mode time_series --output .
 joseph-copilot evaluate factor.csv --target factor --mode event_strength --output ./factor-results
 ```
 
-Outputs: `report.html`, `summary.csv` (`events`, `valid_periods`, `rank_ic`,
-`icir`, `spread_bps`, `directional_bps`), `periods.csv` (`period`, `events`,
-`directional_bps`, `rank_ic`, `spread_bps`) and `run.json`. `rank_ic` is the
+Outputs: `summary.csv` (`events`, `valid_periods`, `rank_ic`, `icir`,
+`spread_bps`, `directional_bps`), `periods.csv` (`period`, `events`,
+`directional_bps`, `rank_ic`, `spread_bps`) and `run.json`. The CLI writes
+tables and a receipt only; reusable factor display belongs to Mini experimental
+and is not reimplemented here. `rank_ic` is the
 mean rank correlation across valid periods; `icir` is its mean divided by
 sample standard deviation (`ddof=1`) when std > `1e-12`, else missing;
 `spread_bps` is the mean high-minus-low midpoint rank spread; `directional_bps`

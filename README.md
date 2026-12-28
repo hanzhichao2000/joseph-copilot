@@ -47,8 +47,9 @@ interpreter as shown in Quickstart, including in a fresh host session.
   rate, factor return, group returns, coverage and exclusions per model × symbol × horizon).
 - `joseph-copilot evaluate factor.csv --target factor --mode cross_sectional`
   evaluates factor samples in one of three modes (`cross_sectional`,
-  `time_series`, `event_strength`) and writes a factor diagnostic report
-  (layer 1: Rank IC, ICIR, directional return and spread bps per period).
+  `time_series`, `event_strength`) and writes factor diagnostic tables and a
+  run receipt (layer 1: Rank IC, ICIR, directional return and spread bps per
+  period).
 - Layer 2 ideal portfolio is a Python API, not a CLI target:
   `joseph_copilot.strategy.evaluate_portfolio(weights, returns)` and
   `evaluate_equal_weight(eligible, levels)` delegate to the installed
@@ -74,12 +75,13 @@ The `joseph-dal` cached market-data CLI is an optional extra and degrades
 honestly: a missing `dal` extra affects only market-data queries and never the
 evaluation paths.
 
-`report.html` is an export of the saved tables with built-in script-free SVG
-charts: monthly Rank IC bars, a cumulative Rank IC curve, a high/low group
-return comparison, a signal-vs-return scatter and a standardized time series.
-The saved tables remain the source of truth. Synthetic demo outputs carry a
-`SYNTHETIC — workflow check only` marker on every metric table. When the task is a research
-report whose conclusions depend on executed code, deliver an executed notebook
+Where an entry writes `report.html` (paired and Mini), it is an export of the
+saved tables. The paired report includes built-in script-free SVG charts:
+monthly Rank IC bars, a cumulative Rank IC curve, a high/low group return
+comparison, a signal-vs-return scatter and a standardized time series. The saved
+tables remain the source of truth. Synthetic demo outputs carry a
+`SYNTHETIC — workflow check only` marker on every metric table. When the task
+is a research report whose conclusions depend on executed code, deliver an executed notebook
 that calls the same evaluation code and keeps its outputs; the HTML export is
 optional, and an HTML-only report is not a finished research report.
 
@@ -223,7 +225,8 @@ or run the free synthetic demo with a writable output directory.
 joseph-copilot evaluate factor.csv --target factor --mode cross_sectional --output ./factor-results
 ```
 
-Outputs: `report.html`, `summary.csv`, `periods.csv` and `run.json`.
+Outputs: `summary.csv`, `periods.csv` and `run.json`. The factor CLI writes
+tables and a receipt only; reusable factor display stays in Mini experimental.
 Non-finite score/return pairs are dropped and counted as `non_finite_dropped`;
 bps means basis points (1 bp = 0.01%). See [the evaluation
 guide](skills/joseph-copilot/evaluation.md) for every column and metric.
