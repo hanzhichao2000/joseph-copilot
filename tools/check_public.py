@@ -17,7 +17,6 @@ joseph_copilot/demo.py
 joseph_copilot/factor.py
 joseph_copilot/generic.py
 joseph_copilot/metrics.py
-joseph_copilot/portfolio.py
 joseph_copilot/report.py
 joseph_copilot/signal_report.py
 joseph_copilot/strategy.py
@@ -29,8 +28,8 @@ skills/joseph-copilot/evaluation.md
 skills/joseph-copilot/data.md
 skills/joseph-robustness/SKILL.md
 tests/test_capability_docs.py
-tests/test_cli.py
 tests/test_cli_layers.py
+tests/test_cli.py
 tests/test_evaluate.py
 tests/test_evaluation_factor.py
 tests/test_evaluation_strategy.py

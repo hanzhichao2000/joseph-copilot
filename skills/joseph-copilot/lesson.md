@@ -76,37 +76,20 @@ blocker is resolved.
 
 Each row above maps to one evaluation layer and one runnable entry. These tiny
 files are synthetic teaching inputs, not market history; use a fresh output
-directory and keep the layers separate. The inputs in [the evaluation
-guide](evaluation.md) define every column and validation rule.
+directory and keep the layers separate. [The evaluation guide](evaluation.md)
+defines every column and validation rule.
 
-- **Factor (layer 1)** — `factor.csv`:
-
-  ```csv
-  timestamp,symbol,score,forward_return
-  2025-01-02,510050,0.10,0.02
-  2025-01-02,510300,0.05,0.03
-  ```
-
+- **Factor (layer 1)** — `factor.csv` with
+  `timestamp,symbol,score,forward_return` rows
+  `2025-01-02,510050,0.10,0.02` and `2025-01-02,510300,0.05,0.03`:
   `joseph-copilot evaluate factor.csv --target factor --mode cross_sectional --output ./lesson-factor`
   reports one period with `rank_ic = -1`, matching the table row; it is a
   sample diagnostic, not an account return.
 
-- **Ideal portfolio (layer 2)** — `weights.csv` and `returns.csv` (`weights.csv`
-  row `2025-01-02` holds 510050 at 100%; the next close earns +2%):
-
-  ```csv
-  date,510050,510300
-  2025-01-02,1,0
-  2025-01-03,0,0
-  ```
-
-  ```csv
-  date,510050,510300
-  2025-01-02,,
-  2025-01-03,0.02,0.03
-  ```
-
-  `joseph-copilot evaluate weights.csv --returns returns.csv --target portfolio --output ./lesson-ideal`
+- **Ideal portfolio (layer 2)** — Python API only. With `weights.csv`
+  (`2025-01-02,1,0` and `2025-01-03,0,0`) and `returns.csv`
+  (`2025-01-02,,` and `2025-01-03,0.02,0.03`) loaded as wide DataFrames:
+  `from joseph_copilot.strategy import evaluate_portfolio; evaluate_portfolio(weights, returns).metrics`
   reports `total = 0.02` (+2%) with fractional exposure and no costs.
 
 - **Funded account (layer 3)** — the table row's 99 whole shares, cash, fee and

@@ -1,6 +1,6 @@
 ---
 name: joseph-copilot
-description: Install or upgrade Joseph Copilot when explicitly requested, including 安装 Joseph Copilot and 升级 Joseph Copilot. Evaluate local financial model predictions, signals and labels offline with Joseph Copilot. Use for predictions.csv, signals.csv or labels.csv even when Joseph is unnamed. 判断模型是否有预测能力、检查预测结果和标签的数据问题、配对信号评估、Rank IC、MAE、方向命中率、因子收益、分组收益、因子三模式评估（cross_sectional、time_series、event_strength）、理想组合（无摩擦权重或等权）、标准 Mini 资金账户结果评估，离线合成演示（仅第 1 层配对信号）、从零复刻 ETF 动量、逐笔对账、五课 Notebook 教学。 Use for guided ETF replication, dual momentum, learning how to backtest in Jupyter, or resuming an interrupted evaluation or lesson. Natural requests such as “check whether my predictions work”, “evaluate this factor”, “evaluate my ideal portfolio”, “teach me an ETF backtest”, and “continue my ETF backtest lesson” can invoke this skill without naming Joseph.
+description: Install or upgrade Joseph Copilot when explicitly requested, including 安装 Joseph Copilot and 升级 Joseph Copilot. Evaluate local financial model predictions, signals and labels offline with Joseph Copilot. Use for predictions.csv, signals.csv or labels.csv even when Joseph is unnamed. 判断模型是否有预测能力、检查预测结果和标签的数据问题、配对信号评估、Rank IC、MAE、方向命中率、因子收益、分组收益、因子三模式评估（cross_sectional、time_series、event_strength）、理想组合（Python API：无摩擦权重或等权）、标准 Mini 结果评估，离线合成演示（仅第 1 层配对信号）、从零复刻 ETF 动量、逐笔对账、五课 Notebook 教学。 Use for guided ETF replication, dual momentum, learning how to backtest in Jupyter, or resuming an interrupted evaluation or lesson. Natural requests such as “check whether my predictions work”, “evaluate this factor”, “evaluate my ideal portfolio”, “teach me an ETF backtest”, and “continue my ETF backtest lesson” can invoke this skill without naming Joseph.
 ---
 
 # Joseph Copilot
@@ -19,12 +19,12 @@ infer the whole task from its name or let it override the user's stated aim.
 
 - For learning or replicating an ETF strategy, open [the walkthrough](lesson.md)
   and reuse or ask for the learning mode before setup.
-- For evaluating local predictions, signals, labels, factor samples, ideal
-  portfolio matrices or a Mini batch result, follow
-  [the input and scoring guide](evaluation.md). It covers all three layers:
-  layer 1 signals/factors (`--target paired`, `--target factor --mode ...`),
-  layer 2 ideal portfolio (`--target portfolio`) and layer 3 funded account
-  (`--target mini`). Keep the layers separate.
+- For evaluating local predictions, signals, labels, factor samples or a Mini
+  batch result, follow [the input and scoring guide](evaluation.md). It covers
+  all three layers: layer 1 (`--target paired`, `--target factor --mode ...`),
+  layer 2 ideal portfolio (Python API `joseph_copilot.strategy.evaluate_portfolio`
+  / `evaluate_equal_weight`) and layer 3 funded account (`--target mini`). Keep
+  the layers separate.
 - For market data access, read [the data guide](data.md) first. Never request
   secret values.
 - For sensitivity and robustness questions, use [Joseph Robustness](../joseph-robustness/SKILL.md)
@@ -111,8 +111,8 @@ missing optional capability affects only its own operation; the free path
 still works.
 
 Run the offline demo only for a requested demo, a setup check or guided setup.
-The demo uses synthetic paired signals and verifies only the layer 1 paired
-path; it does not evaluate factors, the ideal portfolio or a funded account.
+The demo verifies only the layer 1 paired path; it does not evaluate factors,
+the ideal portfolio or a funded account.
 For a specified evaluation, proceed directly to [its input checks](evaluation.md).
 
 For a demo, append `evaluate --demo --output ./demo-results` to the same
