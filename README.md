@@ -4,6 +4,38 @@ A free entry point for evaluating financial forecasts offline: a CLI and agent
 Skills. The free path needs no private repository, subscription, vendor account
 or historical cache.
 
+## Ask your agent to get started
+
+Give your agent this public repository address and a request, even if the Skill
+is not installed yet:
+
+> Install Joseph Copilot from https://github.com/hanzhichao2000/joseph-copilot
+> in an isolated environment. Follow its README and INSTALL.md, verify the
+> installation with the synthetic demo, and help me make the Skill available.
+
+To upgrade instead, say “Upgrade my Joseph Copilot installation from this
+repository; check my current version and follow the latest INSTALL.md.” Choose
+a release commit for a reproducible version, or explicitly choose a full commit
+from the default branch for newer changes. Before upgrading, record the old
+interpreter, full commit and Skill source and choose the new full commit
+explicitly; the default release is not an implicit upgrade target. An upgrade
+may change dependencies; review the release notes below.
+
+For ordinary evaluation, say “Evaluate my local predictions and labels with
+Joseph Copilot.” This is not permission to install or upgrade software. If a
+prerequisite is missing, the agent should explain it and ask before installing.
+
+[INSTALL.md](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md) is the setup and recovery guide. Installation needs
+permission to access the public source and dependencies and to write to the
+chosen isolated environment and output directory. Reuse the host's Skill
+installer when available, checking the source and selected revision. If the host
+cannot register Skills automatically, follow its manual import instructions;
+preparing files alone does not prove the host loaded them. Verify discovery in
+a fresh session, and report only the files prepared if loading cannot be checked.
+
+Command names below use `joseph-copilot` as shorthand; use the recorded
+interpreter as shown in Quickstart, including in a fresh host session.
+
 - `joseph-copilot doctor` reports the free path, the bundled `joseph-mini` core
   version and which optional capabilities are installed, without importing
   optional packages or printing credentials.
@@ -39,18 +71,15 @@ containing both account representations are rejected.
 
 ## Install
 
-Requires Python 3.11+. Install from the public repository:
-
-```sh
-pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
-```
-
-The unpinned command follows the repository's default branch. To install
-Copilot 0.1.4 with Mini 0.6.9 and DAL 0.4.9, select the release tag:
-
-```sh
-pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git@v0.1.4"
-```
+Requires Python 3.11+, Git and an isolated environment with pip (or a
+compatible existing environment tool). Follow the latest public
+[installation guide](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md)
+for setup, version selection and recovery. The guide selects release v0.1.4 by
+its full commit by default; specify a different full commit only when desired.
+The release predates this guide, so read the guide from the current public
+repository while installing the CLI and bundled Skills from the selected
+release commit. Do not assume that release includes newer documentation or
+features. Mini 0.6.9 is a required dependency; DAL 0.4.9 is optional.
 
 DAL 0.4.9 has two **BREAKING** changes for Lake writers. Rebuild older
 execution-terms backfill plans that lack `catalog_binding`. Cumulative
@@ -64,19 +93,41 @@ timing. The existing ledger reconciliation checks still apply.
 
 `joseph-mini` is a required core dependency (pinned to a released tag, like the
 other Joseph packages); Mini batch and paired signal evaluation are included in
-the standard install command above.
+the standard installation.
 
-Optional extras:
-
-```sh
-pip install "joseph-copilot[dal] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"   # cached market-data CLI
-```
+The optional `dal` extra is separate from the free installation; install it
+only when needed, in a new isolated environment pinned to the same full commit.
+The core dependency diagnostic may display
+`pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"`.
+The optional-capability diagnostic currently displays the unpinned example
+`pip install "joseph-copilot[dal] @ git+https://github.com/hanzhichao2000/joseph-copilot.git"`;
+use the selected full commit and isolated environment instead of that example.
 
 ## Quickstart
 
+Use the absolute interpreter recorded and verified by the installation guide.
+In each new host session, verify its commit and the loaded Skill source match
+as described in the guide before running commands. Replace the example paths
+below with the recorded interpreter path; these are alternatives by platform.
+Bare `joseph-copilot` commands elsewhere, including in older Skills, are
+shorthand for this interpreter invocation.
+
+macOS or Linux:
+
 ```sh
-joseph-copilot doctor
-joseph-copilot evaluate --demo --output ./demo-results
+export COPILOT_PY='/absolute/path/to/verified/venv/bin/python'
+"$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot doctor
+"$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot evaluate --demo --output ./demo-results
+```
+
+Windows PowerShell:
+
+```powershell
+$env:COPILOT_PY = 'C:\absolute\path\to\verified\venv\Scripts\python.exe'
+& $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot doctor
+if ($LASTEXITCODE -ne 0) { throw 'Doctor failed' }
+& $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot evaluate --demo --output ./demo-results
+if ($LASTEXITCODE -ne 0) { throw 'Demo failed' }
 ```
 
 Open `./demo-results/report.html`, and read `metrics.csv` and `run.json`. The
@@ -85,30 +136,16 @@ not any real predictive or trading performance.
 
 ## Guided research
 
-The Python package runs the CLI and ships the Skill files. To make the Skill
-discoverable by Codex in one project, start in a new research directory on
-Linux or macOS and use a local environment.
+The Python package runs the CLI and ships the Skill files. Follow
+[INSTALL.md](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md) to install the four main Skill files from the same
+revision as the package and, optionally, the related Skill. Use the host's
+existing installer where available. If manual import is needed, use the host's
+instructions and verify discovery in a fresh session before claiming it loaded.
+Try **teach me ETF momentum** or **Walk me through an ETF momentum backtest in
+Jupyter** after discovery. Check that the agent opens the lesson and offers a
+learning mode.
 
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
-mkdir -p .agents/skills
-src=.venv/share/joseph-copilot/skills/joseph-copilot
-test -f "$src/lesson.md" && test ! -e .agents/skills/joseph-copilot && cp -R "$src" .agents/skills/
-src=.venv/share/joseph-copilot/skills/joseph-robustness
-test -f "$src/SKILL.md" && test ! -e .agents/skills/joseph-robustness && cp -R "$src" .agents/skills/
-```
-
-Open the directory in a fresh Codex session. Check for `joseph-copilot` in the
-Skill list and try **$joseph-copilot teach me ETF momentum**. In another fresh
-session try **Walk me through an ETF momentum backtest in Jupyter**. Check
-that the agent opens the lesson and offers a learning mode. If discovery fails,
-verify the local copy includes [SKILL.md](skills/joseph-copilot/SKILL.md) and
-its sibling guides referenced by SKILL.md, then reopen the project. Other hosts can read the
-files directly.
-
-For sensitivity and robustness, try **$joseph-robustness compare these forecasts across time splits**. The [robustness skill](skills/joseph-robustness/SKILL.md) includes a local synthetic example and explains the limits of cost and overlap checks. Copy both skills so their crosslinks work.
+For sensitivity and robustness, try **$joseph-robustness compare these forecasts across time splits**. The [robustness skill](skills/joseph-robustness/SKILL.md) includes a local synthetic example and explains the limits of cost and overlap checks. Install both skills so their crosslinks work.
 
 The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md)
 describes the notebook environments. Choose the synthetic lesson to practice

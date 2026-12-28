@@ -1,6 +1,6 @@
 ---
 name: joseph-copilot
-description: Evaluate local financial model predictions, signals and labels offline with Joseph Copilot. Use for predictions.csv, signals.csv or labels.csv even when Joseph is unnamed. 判断模型是否有预测能力、检查预测结果和标签的数据问题、配对信号评估、Rank IC、MAE、方向命中率、因子收益、分组收益、标准 Mini 结果评估，离线合成演示、从零复刻 ETF 动量、逐笔对账、五课 Notebook 教学。 Use for guided ETF replication, dual momentum, learning how to backtest in Jupyter, or resuming an interrupted evaluation or lesson. Natural requests such as “check whether my predictions work”, “teach me an ETF backtest”, and “continue my ETF backtest lesson” can invoke this skill without naming Joseph.
+description: Install or upgrade Joseph Copilot when explicitly requested, including 安装 Joseph Copilot and 升级 Joseph Copilot. Evaluate local financial model predictions, signals and labels offline with Joseph Copilot. Use for predictions.csv, signals.csv or labels.csv even when Joseph is unnamed. 判断模型是否有预测能力、检查预测结果和标签的数据问题、配对信号评估、Rank IC、MAE、方向命中率、因子收益、分组收益、标准 Mini 结果评估，离线合成演示、从零复刻 ETF 动量、逐笔对账、五课 Notebook 教学。 Use for guided ETF replication, dual momentum, learning how to backtest in Jupyter, or resuming an interrupted evaluation or lesson. Natural requests such as “check whether my predictions work”, “teach me an ETF backtest”, and “continue my ETF backtest lesson” can invoke this skill without naming Joseph.
 ---
 
 # Joseph Copilot
@@ -52,21 +52,55 @@ the goal and note for retry.
 
 ## Access and installation
 
-Joseph Copilot is a free entry point for public users and subscribers. The free
-path needs no private repository, subscription, vendor account or historical
-cache. Install from the public repository (Python 3.11+):
+Joseph Copilot is a free entry point. The free path needs no subscription,
+vendor account or historical cache. Never promise a price, a subscription
+benefit or access to a data provider.
 
-```sh
-pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
-```
+If the CLI is missing during ordinary evaluation, explain the missing
+prerequisite and point to `README.md` and `INSTALL.md` in the
+[public repository](https://github.com/hanzhichao2000/joseph-copilot). Do not
+install or upgrade without explicit permission. Preserve the user's goal and inputs while waiting.
 
-Outside guided setup, if the `joseph-copilot` command is missing, give the user that install line; do
-not search the filesystem or install anything else. Never promise a price, a
-subscription benefit or access to a data provider.
+For an explicitly authorized installation or upgrade, follow the README
+and the latest INSTALL.md from the public repository. Older releases may not
+contain that guide; install the CLI and Skills from the selected commit, and
+do not assume it has newer features. Before upgrading, record the previous
+absolute interpreter, full commit and Skill source, and select the new full
+commit explicitly; do not silently downgrade to the default. Explain source,
+version and required network and local write access; choose a release tag for
+reproducibility or the default branch only when requested. Reuse Python 3.11+,
+Git and an isolated environment with pip or a compatible existing tool. If a
+dependency or permission is missing, explain the failure and recovery from the
+installation guide, then retry the affected step without changing the goal.
+After setup run doctor and the synthetic demo and inspect the receipt, metrics
+and report. Use the host's existing Skill installer when available and verify
+the source and revision. Install the four main Skill files from that same
+revision and optionally the related Skill. If automatic registration is not
+available, explain the host's manual import boundary. Verify discovery in a
+fresh session; if loading cannot be verified, report only the files prepared.
 
 ## Self-check and demo
 
-Run `joseph-copilot doctor` first. It reports whether the free path is usable,
+In every fresh host session, verify the recorded absolute interpreter and
+loaded Skill source match the same full commit using the installation guide.
+Bare `joseph-copilot` commands in this or older Skills are shorthand: replace
+them with that verified interpreter followed by `-I -X utf8 -m
+joseph_copilot.copilot`. For example, after restoring the recorded path:
+
+```sh
+export COPILOT_PY='/absolute/path/to/verified/venv/bin/python'
+"$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot doctor
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:COPILOT_PY = 'C:\absolute\path\to\verified\venv\Scripts\python.exe'
+& $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot doctor
+if ($LASTEXITCODE -ne 0) { throw 'Doctor failed' }
+```
+
+Run doctor first. It reports whether the free path is usable,
 the bundled `joseph-mini` core version and which optional capabilities are
 installed, without importing optional packages or printing credentials. A
 missing optional capability affects only its own operation; the free path
@@ -75,9 +109,8 @@ still works.
 Run the offline demo only for a requested demo, a setup check or guided setup.
 For a specified evaluation, proceed directly to [its input checks](evaluation.md).
 
-```sh
-joseph-copilot evaluate --demo --output ./demo-results
-```
+For a demo, append `evaluate --demo --output ./demo-results` to the same
+verified interpreter invocation.
 
 Use a fresh output directory under the project directory, never `/tmp`. The demo
 uses built-in synthetic data and needs no market files, cache or network. Verify
