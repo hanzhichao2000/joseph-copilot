@@ -2,9 +2,11 @@
 
 Choose the command matching the input:
 
+For a directory, specify `--target paired` or `--target mini`; `--labels` also explicitly selects paired evaluation. If the target is unclear, ask the user instead of inferring it from directory contents. Validate the inputs for that target; on failure, correct the input and retry the same target, without switching evaluation tasks.
+
 - **Paired CSV files** — `joseph-copilot evaluate predictions.csv --labels outcomes.csv --output ./signal-results`
-- **One directory with signals.csv and labels.csv** — `joseph-copilot evaluate ./experiment --output ./signal-results`
-- **Standard Mini batch directory** (run.json and manifest.json) — `joseph-copilot evaluate ./batch --output ./strategy-results`; this runs on the built-in `joseph-mini` core dependency installed with Copilot. `doctor` reports the core `joseph-mini` version without importing optional packages.
+- **One directory with signals.csv and labels.csv** — `joseph-copilot evaluate ./experiment --target paired --output ./signal-results`
+- **Standard Mini batch directory** (run.json and manifest.json) — `joseph-copilot evaluate ./batch --target mini --output ./strategy-results`; this runs on the built-in `joseph-mini` core dependency installed with Copilot. `doctor` reports the core `joseph-mini` version without importing optional packages.
 
 `predictions.csv` (seven columns):
 
