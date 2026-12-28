@@ -78,12 +78,11 @@ containing both account representations are rejected.
 Requires Python 3.11+, Git and an isolated environment with pip (or a
 compatible existing environment tool). Follow the latest public
 [installation guide](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md)
-for setup, version selection and recovery. The guide selects release v0.1.4 by
+for setup, version selection and recovery. The guide selects release v0.1.5 by
 its full commit by default; specify a different full commit only when desired.
-The release predates this guide, so read the guide from the current public
-repository while installing the CLI and bundled Skills from the selected
-release commit. Do not assume that release includes newer documentation or
-features. Mini 0.6.9 is a required dependency; DAL 0.4.9 is optional.
+This release includes the guide, report charts, the synthetic-demo markers and
+the Windows-safe Mini and DAL dependencies. Mini 0.6.11 is a required
+dependency; DAL 0.4.10 is optional.
 
 DAL 0.4.9 has two **BREAKING** changes for Lake writers. Rebuild older
 execution-terms backfill plans that lack `catalog_binding`. Cumulative
