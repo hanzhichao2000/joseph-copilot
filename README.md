@@ -40,11 +40,16 @@ pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git"
 ```
 
 The unpinned command follows the repository's default branch. To install
-Copilot 0.1.2 with Mini 0.6.5 and DAL 0.4.6, select the release tag:
+Copilot 0.1.3 with Mini 0.6.8 and DAL 0.4.9, select the release tag:
 
 ```sh
-pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git@v0.1.2"
+pip install "git+https://github.com/hanzhichao2000/joseph-copilot.git@v0.1.3"
 ```
+
+DAL 0.4.9 has two **BREAKING** changes for Lake writers. Rebuild older
+execution-terms backfill plans that lack `catalog_binding`. Cumulative
+publications must retain the entire parent scope. Existing fixed snapshots
+can still be read without reloading the Lake.
 
 Mini 0.6.5 removes `ComposedDecision.decision_timing`. Upgrade readers
 before sharing new composed decision results. The timing and look-ahead
