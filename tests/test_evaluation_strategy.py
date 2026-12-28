@@ -360,3 +360,39 @@ def test_transition_delegates(batch):
     assert strategy._reconcile_ledger(ledger, fills, daily) is None
     with pytest.raises(ValueError):
         strategy._reconcile_ledger(ledger, fills.assign(fee=[2.0]), daily)
+
+
+@pytest.mark.parametrize("plugin,provider,synthetic", [
+    ("batch_fixture", "fixture", True),
+    ("other", "fixture", False),
+    ("batch_fixture", "unknown", False),
+    ("other", "test_rows", True),
+])
+def test_batch_report_provenance_and_warnings(batch, plugin, provider, synthetic):
+    from joseph_copilot.report import render_report
+
+    batch.run["configuration"]["plugins"] = [plugin]
+    batch.manifest = {
+        "instances": [{"provenance": [{"provider": provider}]}, {}],
+        "start": "2020-01-01", "end": "2020-01-02",
+    }
+    html = render_report("batch")
+    assert ("含合成数据" in html) == synthetic
+    assert ("样本性质待核实" in html) != synthetic
+    assert "Mini 警告" not in html and "决策时点设置　未知" in html
+    for item in batch.manifest["instances"]:
+        item["decision_timing"] = "next_open"
+    html = render_report("batch")
+    assert "next_open 指下一根开盘" in html and "前视风险" not in html
+    batch.manifest["instances"][0]["decision_timing"] = "same_close"
+    batch.manifest["instances"][1]["decision_timing"] = None
+    batch.instances["A"].summary["warnings"] = [{"code": "window_end_open_positions"}]
+    batch.instances["B"].summary["warnings"] = [
+        {"code": "execution_source_continuity_unverified"}, {"code": "<script>"},
+    ]
+    html = render_report("batch")
+    assert "same_close、未知" in html and "前视风险" in html
+    assert html.index("Mini 警告") < html.index("完整策略")
+    assert "A · 期末仍有未平仓头寸" in html
+    assert "B · 成交数据来源的连续性未经核实" in html
+    assert "&lt;script&gt;" in html and "<script>" not in html

@@ -25,8 +25,10 @@ infer the whole task from its name or let it override the user's stated aim.
   layer 2 ideal portfolio (Python API `joseph_copilot.strategy.evaluate_portfolio`
   / `evaluate_equal_weight`) and layer 3 funded account (`--target mini`). Keep
   the layers separate.
-- For market data access, read [the data guide](data.md) first. Never request
-  secret values.
+- For a first example with real observations, identify what the user has:
+  paired files, a completed batch, daily observations alone, or no inputs.
+  Follow [the data guide](data.md) for missing inputs and market data access.
+  Never request secret values.
 - For sensitivity and robustness questions, use [Joseph Robustness](../joseph-robustness/SKILL.md)
   when installed.
 

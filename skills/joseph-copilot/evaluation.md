@@ -148,7 +148,23 @@ This runs on the built-in `joseph-mini` core dependency installed with Copilot.
 `doctor` reports the core `joseph-mini` version without importing optional
 packages. Read the receipt, report and saved tables the successful run writes;
 report the interval, portfolio return, drawdown and booked fees, and note that
-fills and costs come from simulation.
+fills and costs come from simulation. Check the decision timing in the manifest
+for each instance. If it is unknown, flag it for confirmation. Read the per-instance warnings before
+interpreting returns, including open positions at the end of the period and
+unverified execution source continuity. Check each instance summary if your
+installed report omits warnings. Unknown provenance requires confirmation.
+
+For an offline workflow check with simulated fills, follow the
+[Mini batch fixture](https://github.com/hanzhichao2000/joseph-mini/tree/d51de9b4b5844528472ba8f9540e7f87d9899215/examples/batch-fixture)
+instructions in a fresh directory with the matching Mini version. Evaluate
+the resulting `cold/` directory with `--target mini`. These synthetic futures
+data test one account with two strategies. They cannot validate an ETF strategy
+or explain the returns of a separate paired signal report.
+
+For `Invalid ledger sequence or balance`, ask the producer to check that
+the initial funding entry and all later dates appear in the daily records,
+entries are ordered and amounts and balances are finite. The rejection alone
+does not establish an arithmetic error. Keep the original ledger intact.
 
 ## Rejected input and reporting rules
 

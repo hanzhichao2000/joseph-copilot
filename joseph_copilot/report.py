@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from .strategy import evaluate_strategy
+from joseph_mini.experimental.strategy_evaluation import evaluate_batch
+
+from .strategy import _wrap
 
 _STYLE = """
 .mini-report{background:#f4f6f9;color:#173348;font:15px/1.65 system-ui,sans-serif;
@@ -29,24 +31,39 @@ _STYLE = """
 """
 
 
-def _source(manifest):
-    providers = {item["provider"] for instance in manifest["instances"]
-                 for item in instance.get("provenance", []) if item.get("provider")}
-    if "test_rows" in providers:
+def _source(batch):
+    providers = {item["provider"] for instance in batch.manifest["instances"]
+                 for item in instance.get("provenance", []) if isinstance(item.get("provider"), str) and item["provider"]}
+    plugins = batch.run.get("configuration", {}).get("plugins", [])
+    if "test_rows" in providers or (isinstance(plugins, list) and "batch_fixture" in plugins and "fixture" in providers):
         label = "含合成数据 · 仅供测试"
     else:
         label = "样本性质待核实"
     return label + " ｜ " + escape(" · ".join(sorted(providers)) or "未记录提供方")
 
 
-def _timing(result_dir):
-    path = result_dir / "run.json"
-    run = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    timings = {item.get("identity", {}).get("decision_timing", "未知") for item in run.get("strategies", [])}
+def _warnings(batch):
+    descriptions = {
+        "window_end_open_positions": "期末仍有未平仓头寸",
+        "execution_source_continuity_unverified": "成交数据来源的连续性未经核实",
+    }
+    items = []
+    for name, instance in batch.instances.items():
+        for warning in instance.summary.get("warnings", []):
+            code = str(warning.get("code") or "unknown")
+            message = descriptions.get(code, "请核对原始实例摘要")
+            items.append(f"<li>{escape(name)} · {message}（{escape(code)}）</li>")
+    return f"<section><h2>Mini 警告</h2><ul>{''.join(items)}</ul></section>" if items else ""
+
+
+def _timing(manifest):
+    timings = {item.get("decision_timing") or "未知" for item in manifest["instances"]}
     text = "决策时点设置　" + escape("、".join(sorted(timings)) or "未知")
     if "next_open" in timings:
         text += "（next_open 指下一根开盘）"
-    if timings != {"next_open"}:
+    if "next_close" in timings:
+        text += "（next_close 指下一根收盘）"
+    if "same_close" in timings or "未知" in timings:
         text += "。请核对信号的可用时间，使用当根收盘价生成信号并按同一收盘价成交存在前视风险。"
     return text
 
@@ -111,15 +128,13 @@ def write_batch_report(result_dir, output):
 
 
 def _batch(result_dir):
-    result_dir = Path(result_dir)
-    manifest = json.loads((result_dir / "manifest.json").read_text(encoding="utf-8"))
-    if not isinstance(manifest, dict) or not isinstance(manifest.get("instances"), list) or not all(
-        isinstance(instance, dict) for instance in manifest["instances"]
-    ) or not all(isinstance(manifest.get(key), str) for key in ("start", "end")):
-        raise ValueError("Expected a Mini batch manifest with instances and a date range")
+    from joseph_mini.batch_results import read_results
+
+    batch = read_results(Path(result_dir))
+    result = _wrap(evaluate_batch(batch))
+    manifest = batch.manifest
     info = {"replay": "batch", "start": manifest["start"], "end": manifest["end"],
             "instances": len(manifest["instances"])}
-    result = evaluate_strategy(result_dir)
     modes = {"as_booked": "按入账", "add_back_fees": "加回手续费"}
     metrics = result.metrics.replace({"mode": modes})
     performance = _table(metrics, {
@@ -141,14 +156,15 @@ def _batch(result_dir):
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini 策略评估</title><style>{_STYLE}</style></head><body>
-<main class="mini-report"><header><strong>JOSEPH MINI　/　{_source(manifest)}</strong>
+<main class="mini-report"><header><strong>JOSEPH MINI　/　{_source(batch)}</strong>
 <h1>策略评估</h1>回放区间　{escape(manifest['start'])} 至 {escape(manifest['end'])}</header>
+{_warnings(batch)}
 <section><h2>完整策略 · 累计净值</h2>{_chart(result.curves)}
 <p>按入账口径，初始净值为 1，横轴按观测日等距排列。Portfolio 表示组合。</p>{excluded}</section>
 <section><h2>收益与风险</h2>{performance}
 <p>年化收益按实际日历跨度复利计算，短样本年化结果可能失真。波动率、Sharpe 与 Sortino 按每年 252 个交易日计算，
 无风险利率取 0。最长回撤日数包含期末尚未恢复的区间。— 表示指标不可用。</p></section>
-<section><h2>成交与成本</h2><p>{_timing(result_dir)}</p>{costs}
+<section><h2>成交与成本</h2><p>{_timing(manifest)}</p>{costs}
 <p>加回手续费仅将已入账手续费累计加回，成交价格和滑点保持原样。历史回放中的成交与成本均来自模拟，不代表实盘执行。</p></section>
 <section><h2>分年表现</h2>{annual}</section>
 <section><h2>风险与限制</h2><p>最大回撤是净值从历史高点的最大跌幅。回放依赖样本、成交与成本假设；
