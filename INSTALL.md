@@ -7,10 +7,9 @@ PowerShell. If a prerequisite is missing, install it using your operating
 system's instructions and stop until those commands work. No administrator or
 global Python installation is needed for the steps below.
 
-Read this guide from the latest public repository: release v0.1.4 predates
-this guide and does not contain it. The default below installs that stable
-release and its bundled Skills, pinned to its full Git commit. Newer guide or
-Skill features are not implied for that older release.
+The default below installs release v0.1.5 and its bundled Skills, pinned to
+its full Git commit. Newer guide or Skill features are not implied for older
+releases.
 For a different revision, replace the entire 40-character commit with the
 intended full commit in both platform blocks. Verify its origin and record it:
 package version alone does not distinguish different commits. Dependencies are
@@ -27,8 +26,8 @@ exists, so a repeat cannot overwrite an existing installation.
 macOS or Linux (shell):
 
 ```sh
-export COPILOT_COMMIT=ce0f11566b51f4c4e439d0533236dd1a175356ec
-export COPILOT_SLOT="$HOME/copilot installs/v0.1.4-first"
+export COPILOT_COMMIT=44be72e8dfbcb93ceddf4fb3411ee2de6b9cb937
+export COPILOT_SLOT="$HOME/copilot installs/v0.1.5-first"
 export COPILOT_PY="$COPILOT_SLOT/venv/bin/python"
 (
 set -e
@@ -44,8 +43,8 @@ Windows PowerShell:
 ```powershell
 & {
 $ErrorActionPreference = 'Stop'
-$env:COPILOT_COMMIT = 'ce0f11566b51f4c4e439d0533236dd1a175356ec'
-$env:COPILOT_SLOT = Join-Path $HOME 'copilot installs/v0.1.4-first'
+$env:COPILOT_COMMIT = '44be72e8dfbcb93ceddf4fb3411ee2de6b9cb937'
+$env:COPILOT_SLOT = Join-Path $HOME 'copilot installs/v0.1.5-first'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $env:COPILOT_SLOT) -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Path $env:COPILOT_SLOT -ErrorAction Stop | Out-Null
 py -3 -I -X utf8 -m venv "$env:COPILOT_SLOT/venv"
@@ -98,7 +97,7 @@ Windows PowerShell (inside the same block, keeping the `PIP_CONFIG_FILE` and
 
 `https://mirror.sjtu.edu.cn/pypi/web/simple` is an alternative mirror. The
 first install resolves the pinned Joseph dependencies from several Git
-repositories (about eight at v0.1.4) and can take several minutes (roughly
+repositories (about eight at v0.1.5) and can take several minutes (roughly
 4–5 minutes on a typical connection). If it fails, keep the failed directory
 and retry from a new candidate slot.
 
