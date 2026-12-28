@@ -7,9 +7,6 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-_FREE_ALTERNATIVE = ("免费路径仍可用：joseph-copilot evaluate --demo，"
-                     "或 evaluate predictions.csv --labels labels.csv。")
-
 
 def _distribution_version(name):
     from importlib.metadata import PackageNotFoundError, version
@@ -38,7 +35,7 @@ def _doctor():
          "operations": ["report.html"]},
         {"capability": "joseph-mini", "core": True, "installed": mini_version is not None,
          "version": mini_version, "available": mini_version is not None,
-         "operation": "evaluate <Mini batch 结果目录>"},
+         "operation": "evaluate <Mini batch 结果目录> --target mini"},
     ]
     optional = []
     for dist, extra, operation in (
@@ -113,15 +110,24 @@ def _demo_result():
 
 
 def _evaluate(args):
-    from .signal_report import render_signal_report
 
     output = (args.output or Path("demo-results" if args.demo else "signal-results")).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"{output} already exists. Choose a new --output directory.")
-    if (args.signals and args.signals.is_dir() and (args.signals / "run.json").is_file()
-            and (args.signals / "manifest.json").is_file() and not (args.signals / "signals.csv").exists()):
+    target = args.target
+    if not args.demo and target is None:
+        if args.labels or not args.signals.is_dir():
+            target = "paired"
+        else:
+            raise ValueError("目录的评估目标不明确；请指定 --target paired 或 --target mini，然后重试同一任务。")
+    if target == "mini":
         if args.labels:
             raise ValueError("Mini batch results do not accept --labels.")
+        if not args.signals.is_dir():
+            raise ValueError("Mini 目标需要 batch 目录；请修正输入后以 --target mini 重试。")
+        for name in ("run.json", "manifest.json"):
+            if not (args.signals / name).is_file():
+                raise ValueError(f"Mini 目标缺少 {args.signals / name}；请修正输入后以 --target mini 重试。")
         try:
             from .report import write_batch_report
 
@@ -129,7 +135,9 @@ def _evaluate(args):
         except ImportError as exc:
             raise ValueError(
                 f"Mini 评估核心依赖 joseph-mini 加载失败，请重新安装：{_install_command('mini')}\n"
-                + _FREE_ALTERNATIVE) from exc
+                "修复后请使用原目录和 --target mini 重试。") from exc
+    from .signal_report import render_signal_report
+
     if args.demo:
         result = _demo_result()
         digest = sha256(result["signals"].to_csv(index=False).encode()).hexdigest()
@@ -185,16 +193,17 @@ def main(argv=None):
     source.add_argument("signals", nargs="?", type=Path,
                         help="Seven-column CSV, signals/labels directory or Mini batch result directory")
     source.add_argument("--demo", action="store_true", help="Evaluate built-in synthetic signals offline")
+    evaluate.add_argument("--target", choices=("paired", "mini"), help="Explicit evaluation target; required for directories unless --labels specifies paired evaluation")
     evaluate.add_argument("--labels", type=Path, help="Independent returns CSV (default sibling labels.csv). "
                           "Supply matching labels for the same series.")
     evaluate.add_argument("--output", type=Path, help="New output directory (default demo-results or signal-results)")
     args = parser.parse_args(argv)
-    if args.command == "evaluate" and args.demo and args.labels:
-        parser.error("--labels requires an external forecast file or directory")
+    if args.command == "evaluate" and args.demo and (args.labels or args.target):
+        parser.error("--labels and --target require an external forecast file or directory")
     try:
         info = _doctor() if args.command == "doctor" else _evaluate(args)
     except ImportError as exc:
-        detail = f"{exc}; joseph-mini 核心依赖加载失败：{_install_command('mini')}\n" + _FREE_ALTERNATIVE
+        detail = f"{exc}。请修复缺失的依赖，使用原输入和目标重试。"
         print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)
         return 1
     except PermissionError:

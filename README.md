@@ -12,8 +12,12 @@ or historical cache.
 - `joseph-copilot evaluate predictions.csv --labels outcomes.csv` evaluates your
   own signals against paired labels (Rank IC, MAE, directional hit rate, factor
   return, group returns, coverage and exclusions per model × symbol × horizon).
-- `joseph-copilot evaluate <Mini batch directory>` evaluates a standard Mini
+- `joseph-copilot evaluate ./batch --target mini` evaluates a standard Mini
   batch result using the built-in `joseph-mini` core dependency.
+
+For directory inputs, specify `--target mini` for a Mini run or
+`--target paired` for signals and labels. Passing `--labels` also selects
+paired evaluation. If a check fails, correct the input and retry the same target.
 
 The `joseph-dal` cached market-data CLI is an optional extra and degrades
 honestly: a missing `dal` extra affects only market-data queries and never the

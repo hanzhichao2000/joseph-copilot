@@ -138,14 +138,59 @@ def test_mini_batch_core_import_failure_hint(tmp_path):
     code = ("import sys; sys.modules['joseph_mini'] = None; "
             "from joseph_copilot.copilot import main; sys.exit(main())")
     result = subprocess.run(
-        [sys.executable, "-c", code, "evaluate", str(batch), "--output", str(tmp_path / "out")],
+        [sys.executable, "-c", code, "evaluate", str(batch), "--target", "mini", "--output", str(tmp_path / "out")],
         capture_output=True, text=True,
     )
     assert result.returncode == 1
     assert "joseph-mini" in result.stderr
     assert "git+https://github.com/hanzhichao2000/joseph-copilot.git" in result.stderr
     assert "joseph-copilot[mini]" not in result.stderr
-    assert "evaluate --demo" in result.stderr
+    assert "--target mini" in result.stderr
+    assert "evaluate --demo" not in result.stderr
+
+
+def test_directory_requires_explicit_target_and_paired_retry(tmp_path):
+    signals, labels = write_pair(tmp_path)
+    (tmp_path / "run.json").write_text("{}")
+    (tmp_path / "manifest.json").write_text("{}")
+    output = tmp_path / "out"
+    ambiguous = run_cli("evaluate", tmp_path, "--output", output)
+    assert ambiguous.returncode == 1
+    assert "--target paired" in ambiguous.stderr and "--target mini" in ambiguous.stderr
+    assert not output.exists()
+    labels.unlink()
+    failed = run_cli("evaluate", tmp_path, "--target", "paired", "--output", output)
+    assert failed.returncode == 1 and "labels.csv" in failed.stderr
+    assert not output.exists()
+    write_pair(tmp_path)
+    retried = run_cli("evaluate", tmp_path, "--target", "paired", "--output", output)
+    assert retried.returncode == 0, retried.stderr
+    assert (output / "report.html").is_file()
+
+
+def test_mini_target_does_not_switch_to_paired(tmp_path, monkeypatch):
+    from argparse import Namespace
+    from joseph_copilot import copilot, report
+    import pytest
+
+    write_pair(tmp_path)
+    (tmp_path / "run.json").write_text("{}")
+    output = tmp_path / "out"
+    args = Namespace(signals=tmp_path, labels=None, target="mini", demo=False, output=output)
+    with pytest.raises(ValueError, match="manifest.json"):
+        copilot._evaluate(args)
+    assert not output.exists()
+    (tmp_path / "manifest.json").write_text("{}")
+    monkeypatch.setattr(report, "write_batch_report", lambda source, dest: {"source": str(source)})
+    assert copilot._evaluate(args) == {"source": str(tmp_path)}
+
+
+def test_labels_explicitly_select_paired_directory(tmp_path):
+    _, labels = write_pair(tmp_path)
+    (tmp_path / "run.json").write_text("{}")
+    (tmp_path / "manifest.json").write_text("{}")
+    result = run_cli("evaluate", tmp_path, "--labels", labels, "--output", tmp_path / "out")
+    assert result.returncode == 0, result.stderr
 
 
 import numpy as np
