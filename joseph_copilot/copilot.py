@@ -8,6 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+_RETRY_OUTPUT = "若已生成部分文件，请保留它们并指定新的 --output 目录，按原目标重试。"
+
+
 def _distribution_version(name):
     from importlib.metadata import PackageNotFoundError, version
 
@@ -209,11 +212,14 @@ def main(argv=None):
     except PermissionError:
         detail = ("文件读取或写入权限不足，评估操作无法完成。请检查输入文件的读取及目录遍历权限，"
                   "以及输出目录的写入权限，或选择可访问的输入和输出路径后重试。"
-                  "可使用免费合成数据运行 joseph-copilot evaluate --demo，并指定可写的 --output 目录。")
+                  "可使用免费合成数据运行 joseph-copilot evaluate --demo，并指定可写的 --output 目录。" + _RETRY_OUTPUT)
         print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)
         return 1
     except (OSError, ValueError) as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        detail = str(exc)
+        if isinstance(exc, OSError) and args.command == "evaluate":
+            detail += " " + _RETRY_OUTPUT
+        print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)
         return 1
     print(json.dumps(info, ensure_ascii=False))
     return 0

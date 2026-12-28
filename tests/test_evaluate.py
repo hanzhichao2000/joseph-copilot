@@ -168,6 +168,32 @@ def test_directory_requires_explicit_target_and_paired_retry(tmp_path):
     assert (output / "report.html").is_file()
 
 
+def test_partial_write_retries_same_target_in_new_directory(tmp_path, monkeypatch, capsys):
+    from pathlib import Path
+    from joseph_copilot import copilot
+
+    write_pair(tmp_path)
+    args = ["evaluate", str(tmp_path), "--target", "paired", "--output"]
+    first = tmp_path / "first"
+    retry = tmp_path / "retry"
+    original = Path.write_text
+
+    def interrupted(path, *args, **kwargs):
+        if path == first / "run.json":
+            raise PermissionError("private detail")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", interrupted)
+    assert copilot.main([*args, str(first)]) == 1
+    error = json.loads(capsys.readouterr().err)["error"]
+    assert "新的 --output" in error and "private detail" not in error
+    partial = (first / "report.html").read_bytes()
+    assert copilot.main([*args, str(retry)]) == 0
+    assert (retry / "run.json").is_file()
+    assert (first / "report.html").read_bytes() == partial
+    assert not (first / "run.json").exists()
+
+
 def test_mini_target_does_not_switch_to_paired(tmp_path, monkeypatch):
     from argparse import Namespace
     from joseph_copilot import copilot, report

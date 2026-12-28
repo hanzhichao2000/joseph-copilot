@@ -18,6 +18,8 @@ or historical cache.
 For directory inputs, specify `--target mini` for a Mini run or
 `--target paired` for signals and labels. Passing `--labels` also selects
 paired evaluation. If a check fails, correct the input and retry the same target.
+If a write fails partway through, keep the partial files and select a new
+`--output` directory for the retry.
 
 The `joseph-dal` cached market-data CLI is an optional extra and degrades
 honestly: a missing `dal` extra affects only market-data queries and never the
