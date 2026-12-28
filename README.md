@@ -53,7 +53,7 @@ interpreter as shown in Quickstart, including in a fresh host session.
 - Layer 2 ideal portfolio is a Python API, not a CLI target:
   `joseph_copilot.strategy.evaluate_portfolio(weights, returns)` and
   `evaluate_equal_weight(eligible, levels)` delegate to the installed
-  `joseph-mini` analytics core and reuse `evaluate_nav`.
+  `joseph-mini` analytics core and use its `strategy_evaluation.evaluate_series` for NAV metrics.
 - `joseph-copilot evaluate ./batch --target mini` evaluates a standard Mini
   batch result (layer 3 funded account) using the built-in `joseph-mini` core dependency.
 

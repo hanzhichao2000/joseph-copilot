@@ -74,8 +74,8 @@ blocker is resolved.
 
 ### Run the three layers with Copilot
 
-Each row above maps to one evaluation layer and one runnable entry. These tiny
-files are synthetic teaching inputs, not market history; use a fresh output
+The first two entries use synthetic teaching inputs. The third requires
+a completed Mini batch. The benchmark is a separate comparison. Use a fresh output
 directory and keep the layers separate. [The evaluation guide](evaluation.md)
 defines every column and validation rule.
 
@@ -86,15 +86,23 @@ defines every column and validation rule.
   reports one period with `rank_ic = -1`, matching the table row; it is a
   sample diagnostic, not an account return.
 
-- **Ideal portfolio (layer 2)** — Python API only. With `weights.csv`
-  (`2025-01-02,1,0` and `2025-01-03,0,0`) and `returns.csv`
-  (`2025-01-02,,` and `2025-01-03,0.02,0.03`) loaded as wide DataFrames:
-  `from joseph_copilot.strategy import evaluate_portfolio; evaluate_portfolio(weights, returns).metrics`
-  reports `total = 0.02` (+2%) with fractional exposure and no costs.
+- **Ideal portfolio (layer 2)** — Python API only. Start the holding
+  interval at the assumed entry close on January 3, after the January 2 review.
+  The next mark is January 6. This gives `total = 0.02` (+2%) before costs.
 
-- **Funded account (layer 3)** — the table row's 99 whole shares, cash, fee and
-  valuation arithmetic is produced by Mini's funded-account replay, not by a
-  one-trade CSV. Evaluate a standard Mini batch result directory with
+  ```python
+  import pandas as pd
+  from joseph_copilot.strategy import evaluate_portfolio
+
+  dates = pd.to_datetime(["2025-01-03", "2025-01-06"])
+  weights = pd.DataFrame({"510050": [1, 0], "510300": [0, 0]}, index=dates)
+  returns = pd.DataFrame({"510050": [None, .02], "510300": [None, .03]}, index=dates)
+  print(evaluate_portfolio(weights, returns).metrics)
+  ```
+
+- **Funded account (layer 3)** — the 99-share fill above is a synthetic
+  assumption. Actual lot constraints may prevent the order. Evaluate a completed
+  Mini batch result directory with
   `joseph-copilot evaluate ./batch --target mini --output ./lesson-account`;
   report its interval, return, drawdown and booked fees, and note that fills
   and costs come from simulation. Without a Mini batch result, keep this layer
