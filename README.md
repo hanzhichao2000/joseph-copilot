@@ -37,32 +37,51 @@ Command names below use `joseph-copilot` as shorthand; use the recorded
 interpreter as shown in Quickstart, including in a fresh host session.
 
 - `joseph-copilot doctor` reports the free path, the bundled `joseph-mini` core
-  version and which optional capabilities are installed, without importing
-  optional packages or printing credentials.
-- `joseph-copilot evaluate --demo` evaluates built-in synthetic signals offline
-  and writes an HTML report, metric tables and a run receipt, marked synthetic.
+  version, the three evaluation layers and which optional capabilities are
+  installed, without importing optional packages or printing credentials.
+- `joseph-copilot evaluate --demo` evaluates built-in synthetic paired signals
+  offline and writes an HTML report, metric tables and a run receipt, marked
+  synthetic. The demo covers only layer 1 paired signals and labels.
 - `joseph-copilot evaluate predictions.csv --labels outcomes.csv` evaluates your
-  own signals against paired labels (Rank IC, MAE, directional hit rate, factor
-  return, group returns, coverage and exclusions per model × symbol × horizon).
+  own signals against paired labels (layer 1: Rank IC, MAE, directional hit
+  rate, factor return, group returns, coverage and exclusions per model × symbol × horizon).
+- `joseph-copilot evaluate factor.csv --target factor --mode cross_sectional`
+  evaluates factor samples in one of three modes (`cross_sectional`,
+  `time_series`, `event_strength`) and writes factor diagnostic tables and a
+  run receipt (layer 1: Rank IC, ICIR, directional return and spread bps per
+  period).
+- Layer 2 ideal portfolio is a Python API, not a CLI target:
+  `joseph_copilot.strategy.evaluate_portfolio(weights, returns)` and
+  `evaluate_equal_weight(eligible, levels)` delegate to the installed
+  `joseph-mini` analytics core and use its `strategy_evaluation.evaluate_series` for NAV metrics.
 - `joseph-copilot evaluate ./batch --target mini` evaluates a standard Mini
-  batch result using the built-in `joseph-mini` core dependency.
+  batch result (layer 3 funded account) using the built-in `joseph-mini` core dependency.
+
+The three layers stay separate; never present one layer's numbers as another's:
+
+| Layer | Question | Entry |
+|---|---|---|
+| 1 Signal / Factor | Do scores rank or predict forward returns? | `--target paired`, `--demo`, `--target factor --mode ...` |
+| 2 Ideal portfolio | What would frictionless weights earn? | Python API `joseph_copilot.strategy.evaluate_portfolio` / `evaluate_equal_weight` |
+| 3 Funded account | What did a whole-lot account earn after fees and cash constraints? | `--target mini` |
 
 For directory inputs, specify `--target mini` for a Mini run or
-`--target paired` for signals and labels. Passing `--labels` also selects
-paired evaluation. If a check fails, correct the input and retry the same target.
-If a write fails partway through, keep the partial files and select a new
-`--output` directory for the retry.
+`--target paired` for signals and labels. Passing `--labels` selects paired
+evaluation and `--mode` selects factor evaluation. If a check fails, correct the
+input and retry the same target. If a write fails partway through, keep the
+partial files and select a new `--output` directory for the retry.
 
 The `joseph-dal` cached market-data CLI is an optional extra and degrades
 honestly: a missing `dal` extra affects only market-data queries and never the
 evaluation paths.
 
-`report.html` is an export of the saved tables with built-in script-free SVG
-charts: monthly Rank IC bars, a cumulative Rank IC curve, a high/low group
-return comparison, a signal-vs-return scatter and a standardized time series.
-The saved tables remain the source of truth. Synthetic demo outputs carry a
-`SYNTHETIC — workflow check only` marker on every metric table. When the task is a research
-report whose conclusions depend on executed code, deliver an executed notebook
+Where an entry writes `report.html` (paired and Mini), it is an export of the
+saved tables. The paired report includes built-in script-free SVG charts:
+monthly Rank IC bars, a cumulative Rank IC curve, a high/low group return
+comparison, a signal-vs-return scatter and a standardized time series. The saved
+tables remain the source of truth. Synthetic demo outputs carry a
+`SYNTHETIC — workflow check only` marker on every metric table. When the task
+is a research report whose conclusions depend on executed code, deliver an executed notebook
 that calls the same evaluation code and keeps its outputs; the HTML export is
 optional, and an HTML-only report is not a finished research report.
 
@@ -196,6 +215,38 @@ When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Confirm it belongs to the same series before
 relying on it. If file access is denied, the CLI explains how to restore access
 or run the free synthetic demo with a writable output directory.
+
+### Factor samples (layer 1, `--target factor`)
+
+`factor.csv` needs `timestamp,score,forward_return`, plus `symbol` for
+`cross_sectional` and `direction` (`+1`/`-1`) for `event_strength`:
+
+```sh
+joseph-copilot evaluate factor.csv --target factor --mode cross_sectional --output ./factor-results
+```
+
+Outputs: `summary.csv`, `periods.csv` and `run.json`. The factor CLI writes
+tables and a receipt only; reusable factor display stays in Mini experimental.
+Non-finite score/return pairs are dropped and counted as `non_finite_dropped`;
+bps means basis points (1 bp = 0.01%). See [the evaluation
+guide](skills/joseph-copilot/evaluation.md) for every column and metric.
+
+### Ideal portfolio (layer 2, Python API)
+
+The CLI intentionally has no layer 2 command. Use the installed `joseph-mini`
+analytics core through the thin `joseph_copilot.strategy` entry points:
+
+```python
+from joseph_copilot.strategy import evaluate_equal_weight, evaluate_portfolio
+
+result = evaluate_portfolio(weights, returns)     # wide DataFrames indexed by date
+result = evaluate_equal_weight(eligible, levels)  # boolean membership + total-return levels
+```
+
+Both are frictionless (fractional shares, no fees, lots or cash constraints) and
+return `metrics`, `annual` and `curves` with `mode="frictionless"`. They are not
+a funded account; use `--target mini` for whole-lot fills, fees and cash
+constraints.
 
 ## Contributing
 

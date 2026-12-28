@@ -28,6 +28,8 @@ skills/joseph-copilot/evaluation.md
 skills/joseph-copilot/data.md
 skills/joseph-robustness/SKILL.md
 tests/test_robustness_skill.py
+tests/test_capability_docs.py
+tests/test_cli_layers.py
 tests/test_cli.py
 tests/test_evaluate.py
 tests/test_evaluation_factor.py

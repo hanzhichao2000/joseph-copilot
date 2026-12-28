@@ -72,6 +72,42 @@ reconciliation, or infer benchmark outperformance. If an input or step fails,
 keep the original learning goal and progress note and retry that step when its
 blocker is resolved.
 
+### Run the three layers with Copilot
+
+The first two entries use synthetic teaching inputs. The third requires
+a completed Mini batch. The benchmark is a separate comparison. Use a fresh output
+directory and keep the layers separate. [The evaluation guide](evaluation.md)
+defines every column and validation rule.
+
+- **Factor (layer 1)** — `factor.csv` with
+  `timestamp,symbol,score,forward_return` rows
+  `2025-01-02,510050,0.10,0.02` and `2025-01-02,510300,0.05,0.03`:
+  `joseph-copilot evaluate factor.csv --target factor --mode cross_sectional --output ./lesson-factor`
+  reports one period with `rank_ic = -1`, matching the table row; it is a
+  sample diagnostic, not an account return.
+
+- **Ideal portfolio (layer 2)** — Python API only. Start the holding
+  interval at the assumed entry close on January 3, after the January 2 review.
+  The next mark is January 6. This gives `total = 0.02` (+2%) before costs.
+
+  ```python
+  import pandas as pd
+  from joseph_copilot.strategy import evaluate_portfolio
+
+  dates = pd.to_datetime(["2025-01-03", "2025-01-06"])
+  weights = pd.DataFrame({"510050": [1, 0], "510300": [0, 0]}, index=dates)
+  returns = pd.DataFrame({"510050": [None, .02], "510300": [None, .03]}, index=dates)
+  print(evaluate_portfolio(weights, returns).metrics)
+  ```
+
+- **Funded account (layer 3)** — the 99-share fill above is a synthetic
+  assumption. Actual lot constraints may prevent the order. Evaluate a completed
+  Mini batch result directory with
+  `joseph-copilot evaluate ./batch --target mini --output ./lesson-account`;
+  report its interval, return, drawdown and booked fees, and note that fills
+  and costs come from simulation. Without a Mini batch result, keep this layer
+  unverified instead of inferring it from the ideal portfolio.
+
 ## Run the five notebooks
 
 For a first lesson pause after each notebook and ask the learner to explain the

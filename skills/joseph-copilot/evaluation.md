@@ -1,12 +1,30 @@
-# Evaluate the user's own forecasts
+# Evaluate forecasts and strategies across three layers
 
-Choose the command matching the input:
+Answer the user's question at the layer they asked about. Keep the layers
+separate and never present one layer's numbers as another layer's result:
 
-For a directory, specify `--target paired` or `--target mini`; `--labels` also explicitly selects paired evaluation. If the target is unclear, ask the user instead of inferring it from directory contents. Validate the inputs for that target; on failure, correct the input and retry the same target, without switching evaluation tasks.
+| Layer | Question it answers | Entry |
+|---|---|---|
+| 1 Signal / Factor | Do scores rank or predict forward returns? | CLI `--target paired`, `--demo`, `--target factor --mode ...` |
+| 2 Ideal portfolio | What would frictionless weights earn? | Python API `joseph_copilot.strategy.evaluate_portfolio` / `evaluate_equal_weight` |
+| 3 Funded account | What did a whole-lot account earn after fees and cash constraints? | CLI `--target mini` |
+
+For a directory, specify `--target paired` or `--target mini`; `--labels` selects
+paired evaluation and `--mode` selects factor evaluation. If the target is
+unclear, ask the user instead of inferring it from directory contents. Validate
+the inputs for that target; on failure, correct the input and retry the same
+target, without switching evaluation tasks.
+
+`--demo` only produces a synthetic layer 1 paired signal report. It does not
+cover factor, ideal portfolio or funded-account evaluation, and must never
+replace a requested real evaluation.
+
+## Layer 1 — Signal / Factor
+
+### Paired signals and labels (`--target paired`)
 
 - **Paired CSV files** — `joseph-copilot evaluate predictions.csv --labels outcomes.csv --output ./signal-results`
 - **One directory with signals.csv and labels.csv** — `joseph-copilot evaluate ./experiment --target paired --output ./signal-results`
-- **Standard Mini batch directory** (run.json and manifest.json) — `joseph-copilot evaluate ./batch --target mini --output ./strategy-results`; this runs on the built-in `joseph-mini` core dependency installed with Copilot. `doctor` reports the core `joseph-mini` version without importing optional packages.
 
 `predictions.csv` (seven columns):
 
@@ -50,47 +68,111 @@ file (or inside the directory). Before running it, confirm with the user that
 this file belongs to the same series; never borrow a neighboring labels file
 without that confirmation.
 
-Treat validation failure as a stop for scoring. If the CLI rejects either input,
+### Factor diagnostics (`--target factor`)
+
+Factor evaluation answers a layer 1 question only: how scores relate to
+forward returns in the sample. It is not an account return, an ideal portfolio
+or evidence of tradable alpha.
+
+Input is one CSV with columns `timestamp,score,forward_return`; add `symbol`
+for `cross_sectional` and `direction` (`+1` or `-1`) for `event_strength`.
+`cross_sectional` treats each timestamp as one cross section (unique
+timestamp + symbol keys); `time_series` and `event_strength` use one
+observation per unique timestamp and group by Shanghai calendar month.
+Use UTF-8, unique headers and exactly one field per column in each row.
+Symbol identifiers are literal text (including leading zeroes) with no surrounding
+spaces. Use numeric directions, never boolean values. The receipt hashes the
+same bytes used for scoring. Empty or non-finite score/return pairs are dropped before scoring and counted in `run.json` as
+`non_finite_dropped`. The installed Mini factor core
+(`joseph_mini.experimental.factor_evaluation.evaluate_factor`) validates
+columns, duplicates, symbols, directions and numeric values; do not pre-clean
+rows by hand. On failure, quote the error and retry the same target.
+
+```sh
+joseph-copilot evaluate factor.csv --target factor --mode cross_sectional --output ./factor-results
+joseph-copilot evaluate factor.csv --target factor --mode time_series --output ./factor-results
+joseph-copilot evaluate factor.csv --target factor --mode event_strength --output ./factor-results
+```
+
+Outputs: `summary.csv` (`events`, `valid_periods`, `rank_ic`, `icir`,
+`spread_bps`, `directional_bps`), `periods.csv` (`period`, `events`,
+`directional_bps`, `rank_ic`, `spread_bps`) and `run.json`. The CLI writes
+tables and a receipt only; reusable factor display belongs to Mini experimental
+and is not reimplemented here. `rank_ic` is the
+mean rank correlation across valid periods; `icir` is its mean divided by
+sample standard deviation (`ddof=1`) when std > `1e-12`, else missing;
+`spread_bps` is the mean high-minus-low midpoint rank spread; `directional_bps`
+is the mean sign-adjusted return; bps means basis points (1 bp = 0.01%).
+The same evaluator is `joseph_copilot.factor.evaluate_factor(samples, mode=...)`
+returning `(summary, periods)`.
+
+## Layer 2 — Ideal portfolio (Python API only)
+
+The CLI intentionally has no layer 2 command. Use the two thin Python entry
+points in `joseph_copilot.strategy`; they delegate to the installed Mini
+analytics core and reuse the same NAV evaluator as layer 3:
+
+```python
+import pandas as pd
+from joseph_copilot.strategy import evaluate_equal_weight, evaluate_portfolio
+
+# Wide matrices: DatetimeIndex in the index, one column per asset,
+# identical index and unique asset labels on both sides. Column order may differ.
+result = evaluate_portfolio(weights, returns)     # closing weights + next-close returns
+result = evaluate_equal_weight(eligible, levels)  # boolean membership + total-return levels
+```
+
+`evaluate_portfolio` delegates to
+`joseph_mini.experimental.analytics.evaluate_portfolio`: row t weights earn row
+t+1 close-to-close returns; weights must be finite, non-negative and sum to at
+most 1 per row; unallocated cash earns 0 and unheld returns may be missing.
+`evaluate_equal_weight` delegates to
+`joseph_mini.experimental.analytics.evaluate_equal_weight`: rows are closing
+sessions, every row with an eligible asset resets to equal weight, holdings
+drift between reviews, and missing or non-positive marks are rejected.
+
+Both are frictionless: fractional shares are allowed and no fees, lots or cash
+constraints apply. Both return `StrategyEvaluation` (`metrics`, `annual` and
+`curves` DataFrames with `mode="frictionless"`). This is not a funded account:
+use `--target mini` for whole-lot fills, fees and cash constraints. If `doctor`
+reports `ideal_portfolio` available, call these APIs instead of writing your
+own NAV compounding; if the user needs a CLI report, say that layer 2 is
+Python-only and offer the API path.
+
+## Layer 3 — Funded account (`--target mini`)
+
+- **Standard Mini batch directory** (`run.json` and `manifest.json`) —
+  `joseph-copilot evaluate ./batch --target mini --output ./strategy-results`
+
+This runs on the built-in `joseph-mini` core dependency installed with Copilot.
+`doctor` reports the core `joseph-mini` version without importing optional
+packages. Read the receipt, report and saved tables the successful run writes;
+report the interval, portfolio return, drawdown and booked fees, and note that
+fills and costs come from simulation.
+
+## Rejected input and reporting rules
+
+Treat validation failure as a stop for scoring. If the CLI rejects an input,
 quote the error, identify the affected keys or rows and explain the correction
 the producer must make. Do not change or deduplicate inputs, infer dates from
 prices, patch the evaluator or produce scores after a rejection.
 
 Never recompute metrics with hand-written code, and never answer an evaluation
-request by computing your own indicators when the CLI can produce them. If the
-CLI cannot answer, report the missing capability or input instead of
-substituting your own calculation.
+request by computing your own indicators when a documented CLI command or the
+layer 2 Python API can produce them. If labels are absent, the CLI prints input
+diagnostics only and exits non-zero: report those diagnostics and ask for
+matching labels. Never substitute the demo for a real evaluation.
 
-If labels are absent, the CLI prints input diagnostics only and exits non-zero:
-report those diagnostics and ask for matching labels. Never substitute the demo
-for a real evaluation.
-
-## Explain the result
-
-Read the receipt, report and saved tables the successful run actually writes,
-using the installed version's documented output layout. Link the local HTML
-and use the saved tables for follow-up comparisons; the HTML is an export of
-those tables. For a research-report task, also deliver an executed notebook
-that calls the same evaluation code and retains its outputs, because an
-HTML-only report is not a finished research report. Lead with the actual
-interval, sample size, model identities and whether the run is synthetic or a
-paired diagnostic.
-
-Present a table per model × symbol × horizon with the metrics and coverage the
-run actually provides — currently Rank IC, MAE, directional hit rate, factor
-return, group returns, valid months, coverage and exclusions. If an expected
-metric or table is absent or renamed, mark it unavailable and never infer it.
-The definitions below describe the current evaluator; confirm the installed
-version's documented semantics and units before interpreting them.
-Rank IC is the rank correlation between predictions and outcomes, averaged over
-valid months; MAE is the average absolute prediction error; directional hit
-rate is the fraction with the correct sign; group returns are average outcomes
-by prediction rank; factor return is the equally weighted monthly high-minus-low
-spread. Overlapping labels make these descriptive, not independent evidence.
-Report undefined metrics as unavailable.
+Lead with the actual interval, sample size and model identities, and state
+whether the run is synthetic or a paired diagnostic. Rank IC is the rank
+correlation between predictions and outcomes, averaged over valid months; MAE
+is the average absolute prediction error; directional hit rate is the fraction
+with the correct sign; group returns are average outcomes by prediction rank;
+factor return is the equally weighted monthly high-minus-low spread.
+Overlapping labels make these descriptive, not independent evidence. Report
+undefined metrics as unavailable.
 
 Always include a risk paragraph: disclose synthetic data when applicable,
 overlapping labels, provenance and sample limitations, and what is not proven.
 Never describe a diagnostic as live performance, and never infer trading
-performance from factor returns. For Mini batch results, report the interval,
-portfolio return, drawdown and booked fees, and note that fills and costs come
-from simulation.
+performance from factor returns or from a frictionless ideal portfolio.

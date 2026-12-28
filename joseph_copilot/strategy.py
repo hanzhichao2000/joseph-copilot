@@ -64,6 +64,43 @@ def _reconcile_ledger(ledger, fills, daily):
     )
 
 
+def _aligned(left, right, left_name, right_name):
+    if not left.index.equals(right.index):
+        raise ValueError(f"{left_name} 与 {right_name} 的日期索引必须一致。")
+    if not left.columns.is_unique or not right.columns.is_unique:
+        raise ValueError(f"{left_name} 与 {right_name} 的资产列名不得重复。")
+    if set(left.columns) != set(right.columns):
+        raise ValueError(f"{left_name} 与 {right_name} 的资产列必须一致。")
+    return right[list(left.columns)]
+
+
+def evaluate_portfolio(
+    weights: pd.DataFrame, returns: pd.DataFrame, *, name="Ideal portfolio"
+) -> StrategyEvaluation:
+    """Frictionless unit NAV from closing weights and next-close returns via the Mini core."""
+    from joseph_mini.experimental.analytics import evaluate_portfolio as _core_portfolio
+
+    aligned = _aligned(weights, returns, "weights", "returns")
+    nav = _core_portfolio(weights.to_numpy(dtype=float), aligned.to_numpy(dtype=float))
+    return _evaluate(pd.Series(nav, index=weights.index, name=name), None, name, "frictionless")
+
+
+def evaluate_equal_weight(
+    eligible: pd.DataFrame, levels: pd.DataFrame, *, name="Equal-weight ideal"
+) -> StrategyEvaluation:
+    """Frictionless equal-weight NAV reset on eligible rows via the Mini core."""
+    from joseph_mini.experimental.analytics import evaluate_equal_weight as _core_equal_weight
+
+    aligned = _aligned(eligible, levels, "eligible", "levels")
+    values = eligible.to_numpy()
+    if values.dtype != bool:
+        if not pd.api.types.is_integer_dtype(values.dtype) or not ((values == 0) | (values == 1)).all():
+            raise ValueError("eligible 必须是布尔矩阵（true/false 或 0/1）。")
+        values = values.astype(bool)
+    nav = _core_equal_weight(values, aligned.to_numpy(dtype=float))
+    return _evaluate(pd.Series(nav, index=eligible.index, name=name), None, name, "frictionless")
+
+
 def evaluate_strategy(result_dir: str | Path) -> StrategyEvaluation:
     """Aggregate single-account Mini sleeves via the mini batch strategy core."""
     return _wrap(_core.evaluate_batch_result(Path(result_dir)))
