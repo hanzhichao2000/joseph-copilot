@@ -57,7 +57,11 @@ The `joseph-dal` cached market-data CLI is an optional extra and degrades
 honestly: a missing `dal` extra affects only market-data queries and never the
 evaluation paths.
 
-`report.html` is an export of the saved tables. When the task is a research
+`report.html` is an export of the saved tables with built-in script-free SVG
+charts: monthly Rank IC bars, a cumulative Rank IC curve, a high/low group
+return comparison, a signal-vs-return scatter and a standardized time series.
+The saved tables remain the source of truth. Synthetic demo outputs carry a
+`SYNTHETIC — workflow check only` marker on every metric table. When the task is a research
 report whose conclusions depend on executed code, deliver an executed notebook
 that calls the same evaluation code and keeps its outputs; the HTML export is
 optional, and an HTML-only report is not a finished research report.

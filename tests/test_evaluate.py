@@ -11,6 +11,15 @@ def run_cli(*args):
     return subprocess.run([*CLI, *map(str, args)], capture_output=True, text=True)
 
 
+def assert_table_flags(report, headers):
+    flag = ('<p class="table-flag">SYNTHETIC — workflow check only ｜ '
+            '合成数据，仅验证流程，不能推断模型表现</p>')
+    for header in headers:
+        marker = f"<th>{header}</th>"
+        start = report[: report.index(marker)].rindex('<div class="scroll">')
+        assert report[:start].rstrip().endswith(flag), header
+
+
 def write_pair(directory):
     signals, labels = synthetic_pair()
     signals_path = directory / "signals.csv"
@@ -28,7 +37,15 @@ def test_demo_offline(tmp_path):
     assert info["synthetic"] is True
     assert info["replay"] == "signals_only"
     assert info["symbols"] == ["DEMO"]
-    assert "合成" in (out / "report.html").read_text(encoding="utf-8")
+    report = (out / "report.html").read_text(encoding="utf-8")
+    assert "合成" in report
+    assert_table_flags(report, ("共同样本", "方向命中率", "信号组", "月份"))
+    assert report.count("<svg") == 5
+    assert "<script" not in report
+    for chart in ("月度 Rank IC 柱状图", "累计 Rank IC 曲线", "高 / 低信号组平均收益对比",
+                  "信号值与未来收益散点", "信号与未来收益时间序列"):
+        assert f"<strong>{chart}</strong>" in report
+    assert "joseph-copilot evaluate predictions.csv --labels outcomes.csv" in report
     assert (out / "run.json").is_file()
     header = (out / "metrics.csv").read_text(encoding="utf-8").splitlines()[0]
     for column in ("rank_ic", "mae", "hit_rate", "factor_return"):
@@ -51,7 +68,9 @@ def test_paired_own_data(tmp_path):
     assert info["models"] == ["demo_reversal", "demo_trend"]
     assert info["labels_sha256"]
     assert (out / "coverage.csv").is_file()
-    assert (out / "report.html").is_file()
+    report = (out / "report.html").read_text(encoding="utf-8")
+    assert "SYNTHETIC — workflow check only" not in report
+    assert report.count("<svg") == 5
 
 
 def test_duplicate_keys_rejected(tmp_path):

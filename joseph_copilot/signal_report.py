@@ -3,6 +3,7 @@ from html import escape
 
 import pandas as pd
 
+from .charts import render_charts
 from .report import _STYLE, _table
 
 _CSS = """
@@ -16,16 +17,32 @@ _CSS = """
 .mini-report input:focus-visible+label{outline:3px solid #e4aa55}
 .mini-report article{display:none}
 #base:checked~.base,#zero:checked~.zero,#double:checked~.double{display:block}
+.mini-report .banner{background:#fff4d6;border:1px solid #e4aa55;color:#6b4500;
+  border-radius:9px;padding:.7em 1em;margin-bottom:16px;font-weight:650}
+.mini-report .banner p{margin:0;color:#6b4500}
+.mini-report .table-flag{background:#fff4d6;border-left:4px solid #e4aa55;color:#6b4500;
+  padding:.35em .7em;margin:.6em 0;font-weight:650}
+.mini-report figure.chart{border:1px solid #e7edf1;border-radius:10px;padding:12px;margin:14px 0}
+.mini-report figcaption{margin-bottom:6px;font-weight:650}
+.mini-report figcaption span{display:block;margin-right:0;color:#5b6f7e;
+  font-weight:400;font-size:13px}
+.mini-report figure.chart svg{min-width:0;height:auto}
+.mini-report .chart-note{margin:4px 0 0;font-size:13px}
+.mini-report section strong{color:#173348;letter-spacing:0}
+.mini-report .banner strong,.mini-report .table-flag strong{color:#6b4500}
 @media print{.mini-report article{display:block}}
 """
 
+_SYNTHETIC = "SYNTHETIC — workflow check only ｜ 合成数据，仅验证流程，不能推断模型表现"
 
-def _diagnostics(metrics, groups):
+
+def _diagnostics(metrics, groups, pairs, demo):
     scope = {"symbol": "品种"} if "symbol" in metrics else {}
     paired = "horizon" in metrics
     if paired:
         scope["horizon"] = "期限（日）"
     excluded = {"excluded": "排除日"} if "excluded" in metrics else {}
+    flag = f'<p class="table-flag">{_SYNTHETIC}</p>' if demo else ""
     overview = _table(metrics, {
         **scope, **excluded,
         "model_id": "模型", "n": "样本", "known_times": "有时间戳", "mae": "平均绝对误差",
@@ -40,11 +57,13 @@ def _diagnostics(metrics, groups):
         for row in metrics.itertuples() for month, value in row.monthly_ic.items()
     ], columns=["symbol", "horizon", "model_id", "month", "ic"])
     months = _table(monthly, {**scope, "model_id": "模型", "month": "月份", "ic": "Rank IC"}, ic=".3f")
+    charts = render_charts(metrics, groups, pairs)
     if monthly.empty:
         months = "<p>没有可比较的有效月份。</p>"
     comparison = "按标签给出的入场与退出区间比较收益。" if paired else "比较信号日后第一个开盘至第六个开盘的收益。"
     heading = "信号能否区分未来收益？" if paired else "01　信号能否区分未来收益？"
-    return f"""<section><h2>{heading}</h2>{overview}
+    chart_block = f"<h3>图表</h3>{flag}{charts}" if charts else ""
+    return f"""<section><h2>{heading}</h2>{flag}{overview}{chart_block}
     <h3>如何读这些数字</h3><p>MAE 是预测与实际收益的平均绝对误差；方向命中率是预测与实际方向一致的比例。
     分组收益是按预测排名分组后的平均实际收益，配对诊断先计算各月组均值再对高低组均有数据的月份等权平均；因子收益是高组减低组。</p>
     <h3>风险与限制</h3><p>重叠标签并非独立样本，样本范围和数据来源需要核实；合成数据仅验证流程。
@@ -52,8 +71,8 @@ def _diagnostics(metrics, groups):
     <p>{comparison}方向按正收益与非正收益区分。
     Rank IC 衡量每月预测排名与实际收益排名的相关性，再对有效月份等权平均。
     ICIR 为月度均值除以样本标准差。表中 — 表示指标不可用。</p>
-    <details><summary>逐月查看有效 Rank IC</summary>{months}</details>
-    <details open><summary>因子收益 · 按信号强弱分组</summary>{buckets}
+    <details><summary>逐月查看有效 Rank IC</summary>{flag}{months}</details>
+    <details open><summary>因子收益 · 按信号强弱分组</summary>{flag}{buckets}
     <p>{'有效月份内按预测值分组并计算高低组平均收益，再对月份等权平均；高减低为两组月均收益之差。' if paired else '高减低为两组平均收益之差，全样本按预测值分组。'}跨越中点的同分样本剔除。
     收益标签可能重叠，分组只供事后分析，不能直接作为交易收益。</p></details></section>"""
 
@@ -61,7 +80,8 @@ def _diagnostics(metrics, groups):
 def _generic_report(result, dates, source_sha256, labels_sha256, demo):
     signals, labels = result["signals"], result["labels"]
     exclusions = result["exclusions"]
-    coverage = _table(result["coverage"], {
+    flag = f'<p class="table-flag">{_SYNTHETIC}</p>' if demo else ""
+    coverage = flag + _table(result["coverage"], {
         "symbol": "品种", "horizon": "期限（日）", "model_id": "模型", "n_signals": "预测",
         "n_labels": "标签", "n_paired": "共同样本", "missing_label": "缺标签",
         "missing_signal": "缺预测", "unpaired": "未配对", "excluded_months": "无效月",
@@ -79,14 +99,27 @@ def _generic_report(result, dates, source_sha256, labels_sha256, demo):
 
     comparisons = []
     groups = result["groups"]
+    pairs = result["signals"][["symbol", "horizon", "date", "model_id", "score"]].merge(
+        result["labels"][["symbol", "horizon", "date", "actual"]],
+        on=["symbol", "horizon", "date"], how="inner")
     for (symbol, horizon), metrics in result["metrics"].groupby(["symbol", "horizon"]):
         subset = groups.loc[(groups.symbol == symbol) & (groups.horizon == horizon)]
+        subset_pairs = pairs.loc[(pairs.symbol == symbol) & (pairs.horizon == horizon)]
         expanded = "" if comparisons else " open"
         comparisons.append(f"""<details{expanded}><summary>{escape(str(symbol))}　·　{int(horizon)} 日
-        ·　{len(metrics)} 个模型</summary>{_diagnostics(metrics, subset)}</details>""")
+        ·　{len(metrics)} 个模型</summary>{_diagnostics(metrics, subset, subset_pairs, demo)}</details>""")
     origin = "合成演示 · 仅验证流程，不能推断模型表现" if demo else "外部数据 · 样本性质待核实"
-    note = ("<p><strong>本报告使用内置合成数据，仅用于验证安装与评估流程，"
-            "不能说明真实预测能力或交易表现。</strong></p>" if demo else "")
+    banner = ""
+    if demo:
+        banner = ('<div class="banner" role="note"><p><strong>SYNTHETIC — workflow check only</strong></p>'
+                  '<p>本报告使用内置合成数据，仅用于验证安装与评估流程，不能说明真实预测能力或交易表现。</p></div>')
+        note = ("<p><strong>本报告使用内置合成数据，仅用于验证安装与评估流程，"
+                "不能说明真实预测能力或交易表现；请勿把表中数字当作模型有效性的证据。</strong></p>"
+                "<p>下一步：把你自己的预测和标签 CSV 放在一起，运行 "
+                "<code>joseph-copilot evaluate predictions.csv --labels outcomes.csv --output ./signal-results</code>，"
+                "即可用同一套配对标准评估真实模型。</p>")
+    else:
+        note = ""
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Joseph Copilot · 信号评估</title><style>{_STYLE}{_CSS}</style></head>
@@ -94,7 +127,7 @@ def _generic_report(result, dates, source_sha256, labels_sha256, demo):
     <h1>预测信号与收益对照</h1>
     <small>{dates.min().date()} — {dates.max().date()}　·　{dates.nunique()} 个信号日
     ·　{signals.symbol.nunique()} 个品种　·　{signals.horizon.nunique()} 种期限
-    ·　{signals.model_id.nunique()} 个模型　·　{len(signals)} 条预测</small></header>
+    ·　{signals.model_id.nunique()} 个模型　·　{len(signals)} 条预测</small></header>{banner}
     <section><h2>哪些数据进入比较？</h2>{note}<p>每个品种与期限独立评估，只比较组内所有模型都有预测和收益标签的日期。
     月度排名相关性要求当月实际收益和每个模型的预测均有变化，样本不足的月份排除。</p>
     {coverage}{details}</section>

@@ -1,6 +1,7 @@
 """Offline Mini evaluation report shared by the CLI and notebook."""
 import argparse
 import json
+import math
 from html import escape
 from pathlib import Path
 
@@ -50,10 +51,16 @@ def _timing(result_dir):
     return text
 
 
+def _cell(value, spec):
+    if pd.isna(value) or not math.isfinite(value):
+        return "—"
+    return format(value, spec)
+
+
 def _table(frame, labels, **formats):
     data = frame[list(labels)].copy()
     for key, spec in formats.items():
-        data[key] = data[key].map(lambda v, spec=spec: "—" if pd.isna(v) else format(v, spec))
+        data[key] = data[key].map(lambda v, spec=spec: _cell(v, spec))
     html = data.rename(columns=labels).to_html(index=False, border=0, na_rep="—")
     return f'<div class="scroll">{html}</div>'
 
