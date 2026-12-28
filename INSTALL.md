@@ -106,7 +106,8 @@ and retry from a new candidate slot.
 
 Run the following commands in order. The verification program checks the
 installed distribution's Git source and commit, prints the interpreter and
-Skill location, and checks all bundled Skill files. Stop on any error.
+Skill location, and checks all bundled Skill files. Stop on any error. The
+`receipt.json` file is written last, only after every check and the demo pass.
 
 macOS or Linux:
 
@@ -130,19 +131,40 @@ for name in ("SKILL.md", "data.md", "evaluation.md", "lesson.md"):
 assert (skills / "joseph-robustness/SKILL.md").is_file()
 print("python:", sys.executable, "version:", package.version)
 print("commit:", source["vcs_info"]["commit_id"], "skills:", skills)
-receipt = {
-    "python": sys.executable,
-    "version": package.version,
-    "commit": source["vcs_info"]["commit_id"],
-    "skills": str(skills),
-}
-(Path(os.environ["COPILOT_SLOT"]) / "receipt.json").write_text(
-    json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 PYVERIFY
 "$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot doctor > "$COPILOT_SLOT/doctor.json"
 "$COPILOT_PY" -I -X utf8 -c 'import json,os,pathlib; p=pathlib.Path(os.environ["COPILOT_SLOT"]); d=json.loads((p/"doctor.json").read_text(encoding="utf-8")); assert d["free_path"] is True; print("free_path:", d["free_path"])'
 "$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot evaluate --demo --output "$COPILOT_SLOT/demo"
-"$COPILOT_PY" -I -X utf8 -c 'import json,os,pathlib; p=pathlib.Path(os.environ["COPILOT_SLOT"])/"demo"; assert all((p/f).is_file() for f in ("report.html", "metrics.csv", "run.json")); r=json.loads((p/"run.json").read_text(encoding="utf-8")); assert r["synthetic"] is True; print("synthetic:", r["synthetic"])'
+"$COPILOT_PY" -I -X utf8 - <<'PYRECEIPT'
+import importlib.metadata as metadata
+import json
+import os
+from pathlib import Path
+import sys
+
+slot = Path(os.environ["COPILOT_SLOT"])
+demo = slot / "demo"
+run = json.loads((demo / "run.json").read_text(encoding="utf-8"))
+assert all((demo / name).is_file() for name in ("report.html", "metrics.csv", "run.json"))
+assert run["synthetic"] is True
+doctor = json.loads((slot / "doctor.json").read_text(encoding="utf-8"))
+assert doctor["free_path"] is True
+package = metadata.distribution("joseph-copilot")
+source = json.loads(package.read_text("direct_url.json"))
+receipt = {
+    "python": sys.executable,
+    "version": package.version,
+    "commit": source["vcs_info"]["commit_id"],
+    "skills": str(Path(sys.prefix) / "share/joseph-copilot/skills"),
+    "doctor": str(slot / "doctor.json"),
+    "demo": str(demo),
+    "synthetic": run["synthetic"],
+}
+(slot / "receipt.json").write_text(
+    json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+print("synthetic:", run["synthetic"])
+print("receipt:", slot / "receipt.json")
+PYRECEIPT
 )
 ```
 
@@ -168,14 +190,6 @@ for name in ("SKILL.md", "data.md", "evaluation.md", "lesson.md"):
 assert (skills / "joseph-robustness/SKILL.md").is_file()
 print("python:", sys.executable, "version:", package.version)
 print("commit:", source["vcs_info"]["commit_id"], "skills:", skills)
-receipt = {
-    "python": sys.executable,
-    "version": package.version,
-    "commit": source["vcs_info"]["commit_id"],
-    "skills": str(skills),
-}
-(Path(os.environ["COPILOT_SLOT"]) / "receipt.json").write_text(
-    json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 '@ | & $env:COPILOT_PY -I -X utf8 -
 if ($LASTEXITCODE -ne 0) { throw 'Source verification failed' }
 @'
@@ -199,21 +213,53 @@ if ($LASTEXITCODE -ne 0) { throw 'Demo failed' }
 foreach ($name in @('report.html', 'metrics.csv', 'run.json')) {
     if (-not (Test-Path -PathType Leaf -LiteralPath "$env:COPILOT_SLOT/demo/$name")) { throw "Missing $name" }
 }
-$receipt = Get-Content -Raw -LiteralPath "$env:COPILOT_SLOT/demo/run.json" -Encoding UTF8 | ConvertFrom-Json
-if ($receipt.synthetic -ne $true) { throw 'Receipt is not synthetic' }
+$demo = Get-Content -Raw -LiteralPath "$env:COPILOT_SLOT/demo/run.json" -Encoding UTF8 | ConvertFrom-Json
+if ($demo.synthetic -ne $true) { throw 'Demo report is not synthetic' }
+@'
+import importlib.metadata as metadata
+import json
+import os
+from pathlib import Path
+import sys
+
+slot = Path(os.environ["COPILOT_SLOT"])
+demo = slot / "demo"
+run = json.loads((demo / "run.json").read_text(encoding="utf-8"))
+assert all((demo / name).is_file() for name in ("report.html", "metrics.csv", "run.json"))
+assert run["synthetic"] is True
+doctor = json.loads((slot / "doctor.json").read_text(encoding="utf-8"))
+assert doctor["free_path"] is True
+package = metadata.distribution("joseph-copilot")
+source = json.loads(package.read_text("direct_url.json"))
+receipt = {
+    "python": sys.executable,
+    "version": package.version,
+    "commit": source["vcs_info"]["commit_id"],
+    "skills": str(Path(sys.prefix) / "share/joseph-copilot/skills"),
+    "doctor": str(slot / "doctor.json"),
+    "demo": str(demo),
+    "synthetic": run["synthetic"],
+}
+(slot / "receipt.json").write_text(
+    json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+print("receipt:", slot / "receipt.json")
+'@ | & $env:COPILOT_PY -I -X utf8 -
+if ($LASTEXITCODE -ne 0) { throw 'Receipt was not written' }
 }
 ```
 
 Inspect `demo/report.html`, `demo/metrics.csv`, and `demo/run.json`
 under the candidate directory; all must exist and the run must be synthetic.
-These are test outputs, not research results. If any check fails, stop and keep
-the previous environment, its Skills and all research files unchanged.
+`receipt.json` appears only after these checks pass. These are test outputs, not
+research results. If any check fails, stop and keep the previous environment, its
+Skills and all research files unchanged.
 
 ## Use and switch
 
 Record the verified interpreter path, commit, Skill directory and demo result
-as one candidate; the verification step writes them to `receipt.json` in the
-candidate slot. Use that absolute interpreter with
+as one candidate; after every check passes, the verification step writes them
+to `receipt.json` in the candidate slot, including the `doctor.json` and demo
+paths plus the demo's `synthetic` flag. Use that absolute interpreter with
 `-I -X utf8 -m joseph_copilot.copilot` for CLI calls. Point your host at the printed Skill directory from the same
 candidate, using its existing Skill installation or discovery mechanism if it
 supports selecting a local directory. Include the four primary files together;

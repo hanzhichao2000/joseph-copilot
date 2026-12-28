@@ -80,23 +80,21 @@ def _x_labels(labels, positions, *, max_labels: int = 10) -> str:
             continue
         anchor = "end" if x > _W - _RIGHT - 10 else "middle"
         out.append(
-            f'<text x="{x:.1f}" y="{y}" text-anchor="{anchor}" font-size="11">'
-            f"{escape(str(label))}</text>"
+            f'<text x="{x:.1f}" y="{y}" text-anchor="{anchor}" font-size="11">{escape(str(label))}</text>'
         )
     return "".join(out)
 
 
 def _legend(items) -> str:
-    return '<div class="legend">' + "".join(
-        f'<span style="color:{color}">● {escape(str(label))}</span>' for label, color in items
-    ) + "</div>"
+    return (
+        '<div class="legend">'
+        + "".join(f'<span style="color:{color}">● {escape(str(label))}</span>' for label, color in items)
+        + "</div>"
+    )
 
 
 def _figure(title, description, aria, body, legend="", note="") -> str:
-    svg = (
-        f'<svg viewBox="0 0 {_W} {_H}" fill="#405c70" role="img" aria-label="{escape(aria)}">'
-        f"{body}</svg>"
-    )
+    svg = f'<svg viewBox="0 0 {_W} {_H}" fill="#405c70" role="img" aria-label="{escape(aria)}">{body}</svg>'
     tail = f'<p class="chart-note">{escape(note)}</p>' if note else ""
     return (
         f'<figure class="chart"><figcaption><strong>{escape(title)}</strong>'
@@ -161,9 +159,7 @@ def _cumulative_ic(metrics, models, months) -> str:
     body = [_y_axis(low, high, "num")]
     for model, points in series.items():
         coords = " ".join(f"{_x(j, len(months)):.1f},{_y(v, low, high):.1f}" for j, v in points)
-        body.append(
-            f'<polyline points="{coords}" fill="none" stroke="{colors[model]}" stroke-width="2.5"/>'
-        )
+        body.append(f'<polyline points="{coords}" fill="none" stroke="{colors[model]}" stroke-width="2.5"/>')
         for j, v in points:
             body.append(
                 f'<circle cx="{_x(j, len(months)):.1f}" cy="{_y(v, low, high):.1f}" r="3" '
@@ -236,16 +232,45 @@ def _paired_points(pairs):
     return data[data.score.map(_finite) & data.actual.map(_finite)]
 
 
-def _scatter(pairs, models) -> str:
+def _common_points(pairs, models):
+    """Keep only dates where every model has a finite paired sample."""
     data = _paired_points(pairs)
+    if data is None or data.empty or not models:
+        return data
+    data = data[data.model_id.isin(models)]
+    common = None
+    for model in models:
+        dates = set(data.loc[data.model_id == model, "date"])
+        common = dates if common is None else common & dates
+        if not common:
+            return data.iloc[0:0]
+    return data[data.date.isin(common)].sort_values(["date", "model_id"], kind="stable")
+
+
+def _sample_by_date(data):
+    """Subsample whole dates so every model keeps points on the kept dates."""
+    dates = list(dict.fromkeys(data["date"]))
+    if len(data) <= _MAX_POINTS:
+        return data, ""
+    if len(dates) <= 1:
+        return data, f"共 {len(data)} 个配对点，为保留每个模型全部显示。"
+    per_date = len(data) / len(dates)
+    keep = max(1, int(_MAX_POINTS // max(1.0, per_date)))
+    step = math.ceil(len(dates) / keep)
+    chosen = dates[::step]
+    sample = data[data.date.isin(chosen)]
+    note = (
+        f"共同样本共 {len(data)} 个配对点、{len(dates)} 个日期；"
+        f"图中按日期均匀抽取 {len(chosen)} 个日期、{len(sample)} 个点，每个日期保留全部模型。"
+    )
+    return sample, note
+
+
+def _scatter(pairs, models) -> str:
+    data = _common_points(pairs, models)
     if data is None or data.empty:
         return ""
-    sample = data
-    note = ""
-    if len(data) > _MAX_POINTS:
-        step = math.ceil(len(data) / _MAX_POINTS)
-        sample = data.iloc[::step]
-        note = f"共 {len(data)} 个配对点，图中均匀抽取 {len(sample)} 个显示。"
+    sample, note = _sample_by_date(data)
     low_x, high_x = _bounds(sample.score, include_zero=False, pad=0.08)
     low_y, high_y = _bounds(sample.actual, include_zero=True, pad=0.12)
     colors = {model: _color(i) for i, model in enumerate(models)}
@@ -273,7 +298,7 @@ def _scatter(pairs, models) -> str:
     legend = _legend([(model, colors[model]) for model in present])
     return _figure(
         "信号值与未来收益散点",
-        "每个点是一个模型在一个信号日的配对；横轴预测值，纵轴实际收益。仅用于观察相关形状，不构成交易策略。",
+        "每个点是一个模型在一个共同信号日的配对；横轴预测值，纵轴实际收益。仅用于观察相关形状，不构成交易策略。",
         "信号值与未来收益散点图",
         "".join(body),
         legend,
@@ -282,49 +307,49 @@ def _scatter(pairs, models) -> str:
 
 
 def _zscores(values) -> list[float]:
+    """Standardise values without squaring large magnitudes directly."""
     numbers = [float(v) for v in values]
-    mean = sum(numbers) / len(numbers)
-    variance = sum((v - mean) ** 2 for v in numbers) / len(numbers)
-    if variance <= 1e-24:
-        return [0.0] * len(numbers)
+    count = len(numbers)
+    mean = sum(v / count for v in numbers)
+    centered = [v - mean for v in numbers]
+    peak = max(abs(v) for v in centered)
+    if peak == 0.0:
+        return [0.0] * count
+    scaled = [v / peak for v in centered]
+    variance = sum(v * v for v in scaled) / count
+    if peak <= 1e150 and variance * peak * peak <= 1e-24:
+        return [0.0] * count
     scale = math.sqrt(variance)
-    return [(v - mean) / scale for v in numbers]
+    if scale == 0.0:
+        return [0.0] * count
+    return [v / scale for v in scaled]
 
 
 def _timeseries(pairs, models) -> str:
-    data = _paired_points(pairs)
+    data = _common_points(pairs, models)
     if data is None or data.empty:
         return ""
-    table = data.pivot_table(index="date", columns="model_id", values="score", aggfunc="mean").sort_index()
+    table = data.pivot(index="date", columns="model_id", values="score").sort_index()
     actual = data.groupby("date")["actual"].mean().reindex(table.index)
     dates = list(table.index)
     if len(dates) < 2:
         return ""
     actual_z = _zscores(actual.tolist())
-    lines: list[tuple[str, str, list[float], str | None]] = [
-        ("实际收益", "#7d8f9c", actual_z, "6 4")
-    ]
+    lines: list[tuple[str, str, list[float], str | None]] = [("实际收益", "#7d8f9c", actual_z, "6 4")]
     for model in models:
-        if model in table.columns and table[model].notna().all():
-            lines.append(
-                (model, _color(models.index(model)), _zscores(table[model].tolist()), None)
-            )
+        lines.append((model, _color(models.index(model)), _zscores(table[model].tolist()), None))
     y_low, y_high = _bounds((v for _, _, values, _ in lines for v in values), include_zero=True, pad=0.12)
-    positions = [
-        _LEFT + (_W - _LEFT - _RIGHT) * j / (len(dates) - 1) for j in range(len(dates))
-    ]
+    positions = [_LEFT + (_W - _LEFT - _RIGHT) * j / (len(dates) - 1) for j in range(len(dates))]
     body = [_y_axis(y_low, y_high, "num")]
     for label, color, values, dash in lines:
         coords = " ".join(f"{x:.1f},{_y(v, y_low, y_high):.1f}" for x, v in zip(positions, values))
         dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
-        body.append(
-            f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2"{dash_attr}/>'
-        )
+        body.append(f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2"{dash_attr}/>')
     body.append(_x_labels([str(d)[:10] for d in dates], positions, max_labels=6))
     legend = _legend([(label, color) for label, color, _, _ in lines])
     return _figure(
         "信号与未来收益时间序列",
-        "各行先标准化为均值 0、标准差 1 再同轴比较，仅反映形状是否同步，不代表收益预测或实盘表现。",
+        "只使用所有模型都有预测和标签的共同日期，各模型均显示；各行先标准化为均值 0、标准差 1 再同轴比较，仅反映形状是否同步，不代表收益预测或实盘表现。",
         "信号与未来收益标准化时间序列",
         "".join(body),
         legend,
