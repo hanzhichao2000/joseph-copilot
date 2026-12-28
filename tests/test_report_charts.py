@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import pandas as pd
 
 from joseph_copilot import generic
@@ -125,3 +128,43 @@ def test_charts_survive_large_finite_scores(tmp_path):
     report = render_signal_report(result, demo=False, source_sha256="0" * 64)
     assert report.count("<svg") == 5
     assert "inf" not in report.lower() and "nan" not in report.lower()
+
+
+def test_cli_survives_constant_and_spanning_large_scores(tmp_path):
+    dates = pd.date_range("2025-03-01", periods=4, freq="D")
+    cases = {
+        "constant": ([1e155] * 4, 2),
+        "spanning": ([-1e308, -3e307, 3e307, 1e308], 5),
+    }
+    for name, (scores, svgs) in cases.items():
+        directory = tmp_path / name
+        directory.mkdir()
+        labels = pd.DataFrame(
+            {
+                "date": dates,
+                "symbol": "X",
+                "horizon": 1,
+                "entry": dates + pd.Timedelta(days=1),
+                "exit": dates + pd.Timedelta(days=2),
+                "actual": [-0.02, 0.03, 0.01, -0.04],
+            }
+        )
+        signals = labels[["date", "symbol", "horizon"]].assign(
+            available_at="", score=scores, model_id="huge", fold="2025-W09"
+        )
+        signals.to_csv(directory / "signals.csv", index=False)
+        labels.to_csv(directory / "labels.csv", index=False)
+        out = directory / "out"
+        result = subprocess.run(
+            [sys.executable, "-m", "joseph_copilot.copilot", "evaluate",
+             str(directory / "signals.csv"), "--labels", str(directory / "labels.csv"),
+             "--output", str(out)],
+            capture_output=True, text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        assert (out / "metrics.csv").is_file()
+        report = (out / "report.html").read_text(encoding="utf-8")
+        assert report.count("<svg") == svgs
+        scatter = _figure(report, "信号值与未来收益散点")
+        assert scatter.count("<circle") == 4
+        assert "nan" not in report.lower() and "inf" not in report.lower()

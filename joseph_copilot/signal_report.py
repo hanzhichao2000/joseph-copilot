@@ -80,7 +80,8 @@ def _diagnostics(metrics, groups, pairs, demo):
 def _generic_report(result, dates, source_sha256, labels_sha256, demo):
     signals, labels = result["signals"], result["labels"]
     exclusions = result["exclusions"]
-    coverage = _table(result["coverage"], {
+    flag = f'<p class="table-flag">{_SYNTHETIC}</p>' if demo else ""
+    coverage = flag + _table(result["coverage"], {
         "symbol": "品种", "horizon": "期限（日）", "model_id": "模型", "n_signals": "预测",
         "n_labels": "标签", "n_paired": "共同样本", "missing_label": "缺标签",
         "missing_signal": "缺预测", "unpaired": "未配对", "excluded_months": "无效月",

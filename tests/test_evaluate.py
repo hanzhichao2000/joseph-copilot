@@ -11,6 +11,15 @@ def run_cli(*args):
     return subprocess.run([*CLI, *map(str, args)], capture_output=True, text=True)
 
 
+def assert_table_flags(report, headers):
+    flag = ('<p class="table-flag">SYNTHETIC — workflow check only ｜ '
+            '合成数据，仅验证流程，不能推断模型表现</p>')
+    for header in headers:
+        marker = f"<th>{header}</th>"
+        start = report[: report.index(marker)].rindex('<div class="scroll">')
+        assert report[:start].rstrip().endswith(flag), header
+
+
 def write_pair(directory):
     signals, labels = synthetic_pair()
     signals_path = directory / "signals.csv"
@@ -30,7 +39,7 @@ def test_demo_offline(tmp_path):
     assert info["symbols"] == ["DEMO"]
     report = (out / "report.html").read_text(encoding="utf-8")
     assert "合成" in report
-    assert report.count("SYNTHETIC — workflow check only") >= 4
+    assert_table_flags(report, ("共同样本", "方向命中率", "信号组", "月份"))
     assert report.count("<svg") == 5
     assert "<script" not in report
     for chart in ("月度 Rank IC 柱状图", "累计 Rank IC 曲线", "高 / 低信号组平均收益对比",

@@ -29,15 +29,33 @@ def _bounds(values, *, include_zero: bool, pad: float) -> tuple[float, float]:
         numbers.append(0.0)
     if not numbers:
         return -1.0, 1.0
-    low, high = min(numbers), max(numbers)
+    scale = max(abs(v) for v in numbers) or 1.0
+    if scale < 1e-200:
+        low, high = min(numbers), max(numbers)
+        if high - low < 1e-12:
+            low, high = low - 0.5, high + 0.5
+        span = (high - low) * pad
+        return low - span, high + span
+    low = min(v / scale for v in numbers)
+    high = max(v / scale for v in numbers)
     if high - low < 1e-12:
-        low, high = low - 0.5, high + 0.5
+        delta = max(0.5 / scale, 1e-12)
+        low, high = low - delta, high + delta
     span = (high - low) * pad
-    return low - span, high + span
+    return (low - span) * scale, (high + span) * scale
+
+
+def _fraction(value: float, low: float, high: float) -> float:
+    scale = max(abs(low), abs(high))
+    if scale == 0.0:
+        return 0.5
+    lo, hi = low / scale, high / scale
+    span = hi - lo
+    return 0.5 if span == 0.0 else (value / scale - lo) / span
 
 
 def _y(value: float, low: float, high: float) -> float:
-    return _H - _BOTTOM - (value - low) / (high - low) * (_H - _TOP - _BOTTOM)
+    return _H - _BOTTOM - _fraction(value, low, high) * (_H - _TOP - _BOTTOM)
 
 
 def _x(index: int, count: int) -> float:
@@ -45,15 +63,22 @@ def _x(index: int, count: int) -> float:
 
 
 def _fmt(value: float, kind: str) -> str:
-    return f"{value * 100:.2f}%" if kind == "pct" else f"{value:.2f}"
+    if kind == "pct":
+        if abs(value) >= 1e6:
+            return f"{value:.3g}×100%"
+        return f"{value * 100:.3g}%" if abs(value) >= 1e4 else f"{value * 100:.2f}%"
+    return f"{value:.3g}" if abs(value) >= 1e6 else f"{value:.2f}"
 
 
 def _y_axis(low: float, high: float, kind: str) -> str:
-    step = (high - low) / 4
+    scale = max(abs(low), abs(high)) or 1.0
+    lo, hi = low / scale, high / scale
+    step = (hi - lo) / 4
     out = []
     for i in range(5):
-        value = low + step * i
-        if low < 0 < high and abs(value) < step * 0.35:
+        position = lo + step * i
+        value = position * scale
+        if lo < 0 < hi and abs(position) < step * 0.35:
             continue
         y = _y(value, low, high)
         out.append(
@@ -275,8 +300,9 @@ def _scatter(pairs, models) -> str:
     low_y, high_y = _bounds(sample.actual, include_zero=True, pad=0.12)
     colors = {model: _color(i) for i, model in enumerate(models)}
     body = [_y_axis(low_y, high_y, "pct")]
+    scale_x = max(abs(low_x), abs(high_x)) or 1.0
     for i in range(5):
-        value = low_x + (high_x - low_x) * i / 4
+        value = (low_x / scale_x * (4 - i) + high_x / scale_x * i) / 4 * scale_x
         x = _LEFT + (_W - _LEFT - _RIGHT) * i / 4
         body.append(
             f'<path d="M{x:.1f} {_TOP}V{_H - _BOTTOM}" stroke="#eef3f6"/>'
@@ -284,13 +310,13 @@ def _scatter(pairs, models) -> str:
             f"{value:.3g}</text>"
         )
     if low_x < 0 < high_x:
-        x = _LEFT + (_W - _LEFT - _RIGHT) * (-low_x) / (high_x - low_x)
+        x = _LEFT + (_W - _LEFT - _RIGHT) * _fraction(0.0, low_x, high_x)
         body.append(f'<path d="M{x:.1f} {_TOP}V{_H - _BOTTOM}" stroke="#9fb3c0"/>')
     present = [model for model in models if (sample.model_id == model).any()]
     for model in present:
         rows = sample[sample.model_id == model]
         for row in rows.itertuples():
-            cx = _LEFT + (_W - _LEFT - _RIGHT) * (row.score - low_x) / (high_x - low_x)
+            cx = _LEFT + (_W - _LEFT - _RIGHT) * _fraction(row.score, low_x, high_x)
             body.append(
                 f'<circle cx="{cx:.1f}" cy="{_y(row.actual, low_y, high_y):.1f}" r="3.2" '
                 f'fill="{colors[model]}" fill-opacity="0.55"/>'
