@@ -86,7 +86,7 @@ dependencies = [
 
 [[package]]
 name = "joseph-copilot"
-version = "0.1.4"
+version = "0.1.5"
 source = { editable = "." }
 dependencies = [
     { name = "joseph-mini" },
@@ -108,8 +108,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "joseph-dal", marker = "extra == 'dal'", git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.9" },
-    { name = "joseph-mini", git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.9" },
+    { name = "joseph-dal", marker = "extra == 'dal'", git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.10" },
+    { name = "joseph-mini", git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.11" },
     { name = "numpy" },
     { name = "pandas", specifier = ">=3.1.2" },
 ]
@@ -123,8 +123,8 @@ dev = [
 
 [[package]]
 name = "joseph-dal"
-version = "0.4.9"
-source = { git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.9#fa8b0f0fa6223c618438c5510e0c017625165fd9" }
+version = "0.4.10"
+source = { git = "https://github.com/hanzhichao2000/joseph-dal.git?rev=v0.4.10#56d1c33d1999829338e1a5784f45e43d756a4989" }
 dependencies = [
     { name = "joseph-api" },
 ]
@@ -148,8 +148,8 @@ dependencies = [
 
 [[package]]
 name = "joseph-mini"
-version = "0.6.9"
-source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.9#198d43a62adbafacb79d9a182e59199b76d5a969" }
+version = "0.6.11"
+source = { git = "https://github.com/hanzhichao2000/joseph-mini.git?rev=v0.6.11#d51de9b4b5844528472ba8f9540e7f87d9899215" }
 dependencies = [
     { name = "joseph-api" },
     { name = "joseph-dal" },
@@ -167,16 +167,16 @@ dependencies = [
 
 [[package]]
 name = "joseph-trading-gw"
-version = "0.1.6"
-source = { git = "https://github.com/hanzhichao2000/joseph-trading-gw.git?rev=v0.1.6#a7e5bfd5170f4fd941b1cdba9a89b89f8bc8c27a" }
+version = "0.1.7"
+source = { git = "https://github.com/hanzhichao2000/joseph-trading-gw.git?rev=v0.1.7#422eaca48824dadfc462a2aba7747b6d6c89d535" }
 dependencies = [
     { name = "joseph-api" },
 ]
 
 [[package]]
 name = "joseph-trading-gw-bar"
-version = "0.1.6"
-source = { git = "https://github.com/hanzhichao2000/joseph-trading-gw.git?subdirectory=plugins%2Fbar&rev=v0.1.6#a7e5bfd5170f4fd941b1cdba9a89b89f8bc8c27a" }
+version = "0.1.7"
+source = { git = "https://github.com/hanzhichao2000/joseph-trading-gw.git?subdirectory=plugins%2Fbar&rev=v0.1.7#422eaca48824dadfc462a2aba7747b6d6c89d535" }
 dependencies = [
     { name = "joseph-api" },
     { name = "joseph-trading-gw" },
