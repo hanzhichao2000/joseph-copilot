@@ -1,5 +1,3 @@
-import pickle
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -306,15 +304,21 @@ def test_unbooked_zero_fee_cannot_be_inferred(batch):
         strategy.evaluate_strategy("batch")
 
 
-BASELINE_DIR = Path.home() / ".joseph/evidence/unify-generic-eval-baseline"
-
-
-def _load_cases(name):
-    path = BASELINE_DIR / name
-    if not path.is_file():
-        return [pytest.param(None, id="baseline-not-installed", marks=pytest.mark.skip(
-            reason="pre-change baseline evidence not installed"))]
-    return [pytest.param(case, id=case["name"]) for case in pickle.loads(path.read_bytes())]
+def _nav_cases():
+    metrics = pd.DataFrame({"name": ["Portfolio"], "mode": ["as_booked"], "days": [2], "years": [1.0],
+                            "capital": [None], "fees_booked": [None], "fills": [None], "total": [0.0],
+                            "cagr": [0.0], "vol": [0.0], "sharpe": [np.nan], "sortino": [np.nan],
+                            "max_drawdown": [0.0], "max_drawdown_days": [0], "calmar": [np.nan]})
+    annual = pd.DataFrame({"name": ["Portfolio"], "mode": ["as_booked"], "year": [2020], "total": [0.0]})
+    curves = pd.DataFrame({"name": ["Portfolio"] * 2, "mode": ["as_booked"] * 2,
+                           "date": pd.date_range("2020-01-01", periods=2), "nav": [1.0, 1.0]})
+    result = {"tables": {"metrics": metrics, "annual": annual, "curves": curves},
+              "excluded_instances": (), "fractional_fills": None}
+    return [pytest.param({"values": [1., 1.], "index": pd.date_range("2020-01-01", periods=2),
+                          "years": 1., "label": "Portfolio", "result": result}, id="flat"),
+            pytest.param({"values": [0.], "index": pd.date_range("2020-01-01", periods=1),
+                          "years": 1., "label": "Portfolio", "result": {"error_type": "ValueError"}},
+                         id="invalid-nav")]
 
 
 def _assert_tables(result, expected_tables):
@@ -325,8 +329,8 @@ def _assert_tables(result, expected_tables):
         pd.testing.assert_frame_equal(actual, expected, check_dtype=False, rtol=1e-12, atol=1e-15)
 
 
-@pytest.mark.parametrize("case", _load_cases("nav_baselines.pkl"))
-def test_nav_baseline_parity(case):
+@pytest.mark.parametrize("case", _nav_cases())
+def test_nav_synthetic_expected_values(case):
     expected = case["result"]
     series = pd.Series(case["values"], index=case["index"])
     if "error_type" in expected:
@@ -339,20 +343,6 @@ def test_nav_baseline_parity(case):
     assert result.excluded_instances == expected["excluded_instances"]
     assert result.fractional_fills == expected["fractional_fills"]
 
-
-@pytest.mark.parametrize("case", _load_cases("strategy_baselines.pkl"))
-def test_strategy_baseline_parity(case, monkeypatch):
-    expected = case["result"]
-    monkeypatch.setattr("joseph_mini.batch_results.read_results", lambda path: case["batch"])
-    if "error_type" in expected:
-        with pytest.raises(ValueError) as excinfo:
-            strategy.evaluate_strategy("synthetic")
-        assert type(excinfo.value).__name__ == expected["error_type"]
-        return
-    result = strategy.evaluate_strategy("synthetic")
-    _assert_tables(result, expected["tables"])
-    assert tuple(result.excluded_instances) == tuple(expected["excluded_instances"])
-    assert result.fractional_fills == expected["fractional_fills"]
 
 
 def test_transition_delegates(batch):

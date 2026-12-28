@@ -209,3 +209,124 @@ def test_disjoint_model_dates(tmp_path, forecasts):
     signals, labels = forecasts
     with pytest.raises(ValueError, match="common model dates"):
         evaluate(tmp_path, signals.iloc[[0, 1, 7, 8, 9]], labels)
+
+
+import numpy as np
+import pandas as pd
+import pytest
+from joseph_copilot import strategy
+from test_evaluation_strategy import batch, _transfer
+
+
+def _expected_nav(values, dates, years, name, mode, capital, fees, fills):
+    values = np.asarray(values, dtype=float)
+    dates = pd.DatetimeIndex(dates)
+    years = years if years is not None else ((dates[-1] - dates[0]).days + 1) / 365.2425
+    returns = np.diff(np.r_[1., values]) / np.r_[1., values[:-1]]
+    cagr = values[-1] ** (1 / years) - 1
+    vol = np.std(returns, ddof=1) * np.sqrt(252) if len(values) > 1 else np.nan
+    if vol < 1e-12:
+        vol = 0.
+    downside = np.sqrt(np.mean(np.minimum(returns, 0.) ** 2))
+    peak, duration, max_duration, worst = 1., 0, 0, 0.
+    for value in values:
+        peak = max(peak, value)
+        drawdown = value / peak - 1
+        worst = min(worst, drawdown)
+        duration = duration + 1 if drawdown < 0 else 0
+        max_duration = max(max_duration, duration)
+    row = {"name": name, "mode": mode, "days": len(values), "years": years, "capital": capital,
+           "fees_booked": fees, "fills": fills, "total": values[-1] - 1, "cagr": cagr, "vol": vol,
+           "sharpe": returns.mean() * 252 / vol if vol > 0 else np.nan,
+           "sortino": returns.mean() * np.sqrt(252) / downside if downside > 0 else np.nan,
+           "max_drawdown": worst, "max_drawdown_days": max_duration,
+           "calmar": cagr / -worst if worst < 0 else np.nan}
+    annual = []
+    previous = 1.
+    for year in sorted(set(dates.year)):
+        last = values[dates.year == year][-1]
+        annual.append({"name": name, "mode": mode, "year": year, "total": last / previous - 1})
+        previous = last
+    curves = pd.DataFrame({"name": name, "mode": mode, "date": dates, "nav": values})
+    return pd.DataFrame([row]), pd.DataFrame(annual), curves
+
+
+def _assert_full_report(report, specs, excluded=(), fractional=None):
+    tables = [_expected_nav(*spec) for spec in specs]
+    for position, field in enumerate(("metrics", "annual", "curves")):
+        expected = pd.concat([table[position] for table in tables], ignore_index=True)
+        pd.testing.assert_frame_equal(getattr(report, field), expected, check_dtype=False, rtol=1e-12, atol=1e-12)
+    assert report.excluded_instances == excluded
+    assert report.fractional_fills == fractional
+
+
+@pytest.mark.parametrize("values,dates,years,name", [
+    ([1.01, .99, 1.03, 1.04], ["2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07"], .5, "example"),
+    ([.9, .99, 1.1, 1.05], ["2020-12-31", "2021-01-04", "2021-01-05", "2021-01-06"], 5., "Portfolio"),
+    ([1., 1., 1.], ["2020-01-01", "2020-01-02", "2020-01-03"], None, "Portfolio"),
+    ([1., .9, .95], ["2020-01-01", "2020-01-02", "2020-01-03"], None, "Portfolio"),
+    (list(1.01 ** np.arange(1, 11)), list(pd.date_range("2020-01-01", periods=10)), None, "Portfolio"),
+    ([1.02], ["2025-05-01"], None, "Portfolio"),
+])
+def test_nav_full_independent_tables(values, dates, years, name):
+    dates = pd.to_datetime(dates)
+    report = strategy.evaluate_nav(pd.Series(values, index=dates), years=years, name=name)
+    _assert_full_report(report, [(values, dates, years, name, "as_booked", None, None, None)])
+
+
+def test_balanced_transfer_full_independent_tables(batch):
+    _transfer(batch.instances["A"], -10, 1)
+    _transfer(batch.instances["B"], 10, 1)
+    dates = pd.date_range("2020-01-01", periods=2)
+    specs = [([398/400, 408/400], dates, None, "Portfolio", "as_booked", 400, 2, 2),
+             ([1., 410/400], dates, None, "Portfolio", "add_back_fees", 400, 2, 2)]
+    _assert_full_report(strategy.evaluate_strategy("batch"), specs, excluded=("A", "B"), fractional=0)
+
+
+def test_zero_capital_full_independent_tables(batch):
+    import pyarrow as pa
+    instance = batch.instances["A"]
+    dates = pd.date_range("2020-01-01", periods=2)
+    days = dates.date.tolist()
+    instance.summary = {"terminal_equity": .5, "fill_count": 0, "total_fees": 0.}
+    instance.tables["daily"] = pa.table({"trading_date": days, "equity": [0., .5], "fees": [0., 0.], "fill_count": [0, 0]})
+    instance.tables["fills"] = instance.tables["fills"].slice(0, 0)
+    instance.tables["ledger"] = pa.table({"entry_type": ["INIT", "SETTLEMENT"], "amount": [0., .5],
+        "trading_date": days, "symbol": [None, None], "source_id": [None, None], "balance_after": [0., .5]})
+    batch.run["configuration"]["accounts"][0]["initial_capital"] = 300
+    specs = [([299/300, 298/300], dates, None, "B", "as_booked", 300, 1, 1),
+             ([1., 299/300], dates, None, "B", "add_back_fees", 300, 1, 1),
+             ([299/300, 298.5/300], dates, None, "Portfolio", "as_booked", 300, 1, 1),
+             ([1., 299.5/300], dates, None, "Portfolio", "add_back_fees", 300, 1, 1)]
+    _assert_full_report(strategy.evaluate_strategy("batch"), specs, excluded=("A",), fractional=0)
+
+
+@pytest.mark.parametrize("variant", ["nested", "fractional", "fractional_below", "commission_tolerance", "balance_tolerance"])
+def test_batch_variant_full_independent_tables(batch, variant):
+    import pyarrow as pa
+    if variant == "nested":
+        config = batch.run["configuration"]
+        config["portfolio"] = {"accounts": config.pop("accounts")}
+    elif variant in ("fractional", "fractional_below"):
+        tables = batch.instances["A"].tables
+        qty = 1.5 if variant == "fractional" else 1. + 1e-10
+        tables["fills"] = tables["fills"].set_column(2, "fill_quantity", [[qty]])
+    elif variant == "commission_tolerance":
+        tables = batch.instances["A"].tables
+        ledger = tables["ledger"].to_pydict()
+        ledger["amount"][1] += .5e-7
+        ledger["balance_after"] = np.cumsum(ledger["amount"]).tolist()
+        tables["ledger"] = pa.table(ledger)
+    else:
+        tables = batch.instances["A"].tables
+        ledger = tables["ledger"].to_pydict()
+        ledger["balance_after"][2] += 5e-7
+        tables["ledger"] = pa.table(ledger)
+    dates = pd.date_range("2020-01-01", periods=2)
+    specs = [([.99, 1.1], dates, None, "A", "as_booked", 100, 1, 1),
+             ([1., 1.11], dates, None, "A", "add_back_fees", 100, 1, 1),
+             ([299/300, 298/300], dates, None, "B", "as_booked", 300, 1, 1),
+             ([1., 299/300], dates, None, "B", "add_back_fees", 300, 1, 1),
+             ([398/400, 408/400], dates, None, "Portfolio", "as_booked", 400, 2, 2),
+             ([1., 410/400], dates, None, "Portfolio", "add_back_fees", 400, 2, 2)]
+    _assert_full_report(strategy.evaluate_strategy("batch"), specs, fractional=int(variant == "fractional"))
