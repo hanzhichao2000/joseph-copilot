@@ -1,12 +1,14 @@
 """Retrospective factor diagnostics. All returns are fractions before costs."""
-import csv
 import json
 from hashlib import sha256
+from io import StringIO
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from joseph_mini.experimental.factor_evaluation import evaluate_factor as _core_evaluate_factor
+
+from .generic import _csv_frame
 
 _PERIOD_COLUMNS = ["period", "events", "directional_bps", "rank_ic", "spread_bps"]
 _SUMMARY_COLUMNS = ["events", "valid_periods", "rank_ic", "icir", "spread_bps", "directional_bps"]
@@ -74,22 +76,16 @@ def evaluate_factor(samples, *, mode):
     return _frames(_core_evaluate_factor(samples, mode=mode), mode)
 
 
-def _read_samples(path, mode):
-    if not path.is_file():
-        raise ValueError(
-            f"因子评估需要样本 CSV 文件，不是目录：{path} 不存在或不是文件；"
-            f"请传入样本 CSV 并以 --target factor --mode {mode} 重试。"
-        )
+def _read_samples(raw):
     try:
-        with path.open(newline="", encoding="utf-8-sig") as stream:
-            header = next(csv.reader(stream), [])
-        samples = pd.read_csv(path, encoding="utf-8-sig")
+        samples = _csv_frame(StringIO(raw.decode("utf-8-sig"), newline=""))
     except UnicodeError as exc:
         raise ValueError("因子样本 CSV 必须是 UTF-8 文本。") from exc
-    except (pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
-        raise ValueError(f"因子样本 CSV 无法解析：{exc}") from exc
-    if len(header) != len(set(header)):
-        raise ValueError("因子样本 CSV 表头存在重复列名。")
+    if "symbol" in samples and not samples.symbol.map(lambda s: bool(s) and s == s.strip()).all():
+        raise ValueError("symbol 不能为空或带首尾空格。")
+    for column in ("score", "forward_return"):
+        if column in samples:
+            samples[column] = samples[column].replace("", np.nan)
     if "direction" in samples:
         samples["direction"] = pd.to_numeric(samples["direction"], errors="coerce")
     return samples
@@ -98,9 +94,15 @@ def _read_samples(path, mode):
 def run_factor(path, mode, output):
     """Evaluate one factor sample CSV through the Mini core and write tables and a receipt."""
     path = Path(path)
-    samples = _read_samples(path, mode)
-    digest = sha256(path.read_bytes()).hexdigest()
+    if not path.is_file():
+        raise ValueError(
+            f"因子评估需要样本 CSV 文件，不是目录：{path} 不存在或不是文件；"
+            f"请传入样本 CSV 并以 --target factor --mode {mode} 重试。"
+        )
+    raw = path.read_bytes()
+    digest = sha256(raw).hexdigest()
     try:
+        samples = _read_samples(raw)
         result = _core_evaluate_factor(samples, mode=mode)
     except (TypeError, ValueError) as exc:
         raise ValueError(

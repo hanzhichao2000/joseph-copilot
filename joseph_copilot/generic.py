@@ -11,18 +11,24 @@ _LABEL = ["date", "entry", "exit", "actual"]
 _PROVENANCE = ["return_definition", "label_version"]
 
 
+def _csv_frame(stream):
+    """Read rectangular CSV without inferring an index or coercing identifiers."""
+    reader = csv.reader(stream, strict=True)
+    try:
+        header = next(reader, [])
+        rows = list(reader)
+    except csv.Error as exc:
+        raise ValueError(f"malformed CSV: {exc}") from exc
+    if not rows or not header or len(header) != len(set(header)) or any(len(r) != len(header) for r in rows):
+        raise ValueError("expected nonempty CSV with distinct columns and consistent row width")
+    return pd.DataFrame(rows, columns=header)
+
+
 # Transition adapter wrapper; external callers migrate in a later group.
 def _read(path, *, series=None):
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.reader(stream, strict=True)
-        try:
-            header = next(reader, [])
-            rows = list(reader)
-        except csv.Error as exc:
-            raise ValueError(f"malformed CSV: {exc}") from exc
-    if not rows or not header or len(header) != len(set(header)) or any(len(r) != len(header) for r in rows):
-        raise ValueError("expected nonempty CSV with distinct columns and consistent row width")
-    data = pd.DataFrame(rows, columns=header)
+        data = _csv_frame(stream)
+    header = data.columns
     if series is None:
         columns, value = _SIGNAL, "score"
     else:

@@ -79,8 +79,10 @@ for `cross_sectional` and `direction` (`+1` or `-1`) for `event_strength`.
 `cross_sectional` treats each timestamp as one cross section (unique
 timestamp + symbol keys); `time_series` and `event_strength` use one
 observation per unique timestamp and group by Shanghai calendar month.
-Non-finite
-score/return pairs are dropped before scoring and counted in `run.json` as
+Use UTF-8, unique headers and exactly one field per column in each row.
+Symbol identifiers are literal text (including leading zeroes) with no surrounding
+spaces. Use numeric directions, never boolean values. The receipt hashes the
+same bytes used for scoring. Empty or non-finite score/return pairs are dropped before scoring and counted in `run.json` as
 `non_finite_dropped`. The installed Mini factor core
 (`joseph_mini.experimental.factor_evaluation.evaluate_factor`) validates
 columns, duplicates, symbols, directions and numeric values; do not pre-clean
@@ -115,7 +117,7 @@ import pandas as pd
 from joseph_copilot.strategy import evaluate_equal_weight, evaluate_portfolio
 
 # Wide matrices: DatetimeIndex in the index, one column per asset,
-# identical index and asset columns across the pair.
+# identical index and unique asset labels on both sides. Column order may differ.
 result = evaluate_portfolio(weights, returns)     # closing weights + next-close returns
 result = evaluate_equal_weight(eligible, levels)  # boolean membership + total-return levels
 ```

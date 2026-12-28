@@ -67,6 +67,8 @@ def _reconcile_ledger(ledger, fills, daily):
 def _aligned(left, right, left_name, right_name):
     if not left.index.equals(right.index):
         raise ValueError(f"{left_name} 与 {right_name} 的日期索引必须一致。")
+    if not left.columns.is_unique or not right.columns.is_unique:
+        raise ValueError(f"{left_name} 与 {right_name} 的资产列名不得重复。")
     if set(left.columns) != set(right.columns):
         raise ValueError(f"{left_name} 与 {right_name} 的资产列必须一致。")
     return right[list(left.columns)]

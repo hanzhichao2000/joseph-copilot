@@ -114,3 +114,55 @@ def test_ideal_portfolio_python_api_reuses_mini_core():
         strategy.evaluate_portfolio(weights, returns.rename(columns={"B": "C"}))
     with pytest.raises(ValueError, match="布尔矩阵"):
         strategy.evaluate_equal_weight(eligible.astype(int).assign(A=[2, 0, 1]), levels)
+
+
+def test_factor_receipt_tracks_original_bytes(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from joseph_copilot import factor
+
+    path = tmp_path / "factor.csv"
+    raw = ("\ufefftimestamp,symbol,score,forward_return\r\n"
+           "2025-01-02,000001,1,.01\r\n2025-01-02,1,2,.02\r\n"
+           "2025-01-02,NA,3,.03\r\n2025-01-02,B,,.04\r\n").encode()
+    path.write_bytes(raw)
+    read = factor._read_samples
+
+    def replace_after_parse(*args, **kwargs):
+        result = read(*args, **kwargs)
+        path.write_bytes(raw.replace(b".03", b"-.03"))
+        return result
+
+    monkeypatch.setattr(factor, "_read_samples", replace_after_parse)
+    out = tmp_path / "result"
+    factor.run_factor(path, "cross_sectional", out)
+    receipt = json.loads((out / "run.json").read_text())
+    assert receipt["input_sha256"] == sha256(raw).hexdigest()
+    assert receipt["events"] == 3 and receipt["non_finite_dropped"] == 1
+    assert pd.read_csv(out / "summary.csv").rank_ic.iloc[0] == pytest.approx(1)
+
+
+@pytest.mark.parametrize(("mode", "csv_text", "hint"), [
+    ("time_series", "timestamp,score,forward_return\nX,2025-01-02,1,.01", "CSV"),
+    ("time_series", "timestamp,score,forward_return\n2025-01-02,1", "CSV"),
+    ("time_series", "timestamp,score,score,forward_return\n2025-01-02,1,2,.01", "CSV"),
+    ("time_series", "timestamp,symbol,score,forward_return\n2025-01-02,000001,1,.01\n2025-01-03,1,2,.02", "symbol"),
+    ("event_strength", "timestamp,score,direction,forward_return\n2025-01-02,1,true,.01", "direction"),
+    ("cross_sectional", "timestamp,symbol,score,forward_return\n2025-01-02,,1,.01", "symbol"),
+])
+def test_factor_rejects_ambiguous_csv(tmp_path, mode, csv_text, hint):
+    source = write(tmp_path / "samples.csv", csv_text)
+    out = tmp_path / "out"
+    error = _error(run_cli("evaluate", source, "--mode", mode, "--output", out))
+    assert hint in error and mode in error
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("evaluate", [strategy.evaluate_portfolio, strategy.evaluate_equal_weight])
+def test_asset_alignment_requires_unique_labels(evaluate):
+    dates = pd.date_range("2025-01-02", periods=2)
+    left = pd.DataFrame({"A": [1, 0], "B": [0, 0]}, index=dates)
+    right = pd.DataFrame({"A": [1., 1.1], "B": [1., 1.2]}, index=dates)
+    assert evaluate(left, right).curves.equals(evaluate(left, right[["B", "A"]]).curves)
+    for a, b in ((["A", "A"], ["A"]), (["A"], ["A", "A"])):
+        with pytest.raises(ValueError, match="资产列"):
+            evaluate(left[a], right[b])
