@@ -253,6 +253,31 @@ under the candidate directory; all must exist and the run must be synthetic.
 research results. If any check fails, stop and keep the previous environment, its
 Skills and all research files unchanged.
 
+## Batch diagnostics
+
+The default v0.1.5 release predates the extended diagnostics. Check the
+selected commit and `doctor --help` before using new options.
+`free_path` covers offline evaluation. `funded_account` checks for an existing
+result reader. Neither runs `joseph batch` or verifies data access.
+
+Read `platform_capabilities.batch_generation` in the producer environment.
+`unavailable` indicates a missing Mini installation or command module.
+`unverified` needs a separate run. Native Windows is `unsupported` for
+generation with these pins. For Linux or WSL, keep the shared configuration
+and cache on a native Linux filesystem with appropriate permissions.
+
+If generation failed, consult `platform_capabilities.batch_error_hints`.
+For `runtime configuration failed`, use the producer's absolute Mini launcher
+to distinguish secure file access failures from configuration errors. If this
+slot was used for generation, run `"$COPILOT_SLOT/venv/bin/joseph-mini" runtime-check`
+on Linux or macOS, or `& "$env:COPILOT_SLOT\venv\Scripts\joseph-mini.exe" runtime-check`
+in PowerShell. Stop on a nonzero exit.
+
+For `data access failed` with `OSError`, check the
+storage location, permissions and free space. The message alone cannot
+identify the cause. Keep raw logs and configuration private. Retry the
+original run, then evaluate its complete directory with `--target mini`.
+
 ## Use and switch
 
 Record the verified interpreter path, commit, Skill directory and demo result
@@ -274,6 +299,29 @@ necessary, copy into a new host-supported location and compare the four files
 with the candidate before selecting it. If the host requires a fixed existing
 location, preserve it and its edits and use the host's documented safe switch;
 if no safe switch exists, keep using the old installation.
+
+### WorkBuddy source check
+
+From the project root, use the verified interpreter shown above. For
+example, on PowerShell, if `doctor --help` lists `--workbuddy-project`, run
+
+```powershell
+& $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot doctor --workbuddy-project .
+```
+
+This opt-in check compares the expected files for both Skills under
+`.workbuddy/skills` in the project and home directories. Keep its local
+paths and SHA-256 hashes private. Check `workbuddy.warnings` even on exit
+code zero. If either copy is incomplete or unsafe to read, a null `conflict`
+means the comparison is inconclusive. A user copy can shadow a project copy. Preserve both, select
+the intended source using the host's controls and restart the session.
+If WorkBuddy reports the actual source, append `--loaded-skill "FULL_PATH_TO_SKILL.md"`
+using that path. `workbuddy.loaded` records the supplied path and matches it
+against the two locations. Copilot cannot observe host selection directly.
+If the source is unknown or differs from the intended revision, keep the
+switch pending.
+
+### Other hosts
 
 For a host that explicitly supports project-local `.agents/skills`, the
 following macOS/Linux example prepares the primary Skill in the current

@@ -54,6 +54,9 @@ interpreter as shown in Quickstart, including in a fresh host session.
 - `joseph-copilot doctor` reports the free path, the bundled `joseph-mini` core
   version, the three evaluation layers and which optional capabilities are
   installed, without importing optional packages or printing credentials.
+  `free_path` covers offline evaluation. The `funded_account` check covers
+  reading existing results. Before generating a batch, check
+  `platform_capabilities.batch_generation` and its `reason`.
 - `joseph-copilot evaluate --demo` evaluates built-in synthetic paired signals
   offline and writes an HTML report, metric tables and a run receipt, marked
   synthetic. The demo covers only layer 1 paired signals and labels.
@@ -117,9 +120,13 @@ compatible existing environment tool). Follow the latest public
 [installation guide](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md)
 for setup, version selection and recovery. The guide selects release v0.1.5 by
 its full commit by default; specify a different full commit only when desired.
-This release includes the guide, report charts, the synthetic-demo markers and
-the Windows-safe Mini and DAL dependencies. Mini 0.6.11 is a required
-dependency; DAL 0.4.10 is optional.
+This release includes the guide, report charts and synthetic-demo markers.
+Mini 0.6.11 is required. The DAL extra selects DAL 0.4.10.
+On native Windows you can run the demo and read a completed Mini batch.
+Generating a batch with these dependencies requires POSIX shared-file and
+cache operations. See [Batch diagnostics](INSTALL.md#batch-diagnostics).
+The new doctor fields and WorkBuddy options require a revision that includes
+them. The default v0.1.5 release predates these changes.
 
 DAL 0.4.9 has two **BREAKING** changes for Lake writers. Rebuild older
 execution-terms backfill plans that lack `catalog_binding`. Cumulative
@@ -132,7 +139,7 @@ fields can both be null. Check the gateway configuration for execution
 timing. The existing ledger reconciliation checks still apply.
 
 `joseph-mini` is a required core dependency (pinned to a released tag, like the
-other Joseph packages); Mini batch and paired signal evaluation are included in
+other Joseph packages); Mini batch result reading and paired signal evaluation are included in
 the standard installation.
 
 The optional `dal` extra is separate from the free installation; install it

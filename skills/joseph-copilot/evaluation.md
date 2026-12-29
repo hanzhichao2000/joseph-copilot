@@ -154,7 +154,13 @@ interpreting returns, including open positions at the end of the period and
 unverified execution source continuity. Check each instance summary if your
 installed report omits warnings. Unknown provenance requires confirmation.
 
-For an offline workflow check with simulated fills, follow the
+For a new batch, check the producer's `doctor` output first. Native Windows
+with the pinned dependencies supports reading existing results only.
+For a failed `joseph batch`, match the stage to `platform_capabilities.batch_error_hints`
+when available. Treat the hints as possible causes and keep the selected
+inputs unchanged. Avoid sharing raw exceptions or configuration.
+
+For an offline workflow check with simulated fills on a supported system, follow the
 [Mini batch fixture](https://github.com/hanzhichao2000/joseph-mini/tree/d51de9b4b5844528472ba8f9540e7f87d9899215/examples/batch-fixture)
 instructions in a fresh directory with the matching Mini version. Evaluate
 the resulting `cold/` directory with `--target mini`. These synthetic futures

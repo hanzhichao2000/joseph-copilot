@@ -86,3 +86,27 @@ def test_doctor_imports_no_optional_or_lazy_heavy_modules():
             "loaded = forbidden & set(sys.modules); assert not loaded, loaded")
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_incomplete_mini_batch_offers_diagnostics_without_guessing(tmp_path, capsys):
+    batch = tmp_path / "private-directory"
+    out = tmp_path / "result"
+    for missing in ("目录", "run.json", "manifest.json"):
+        if missing == "run.json":
+            batch.mkdir()
+        elif missing == "manifest.json":
+            (batch / "run.json").write_text("{}", encoding="utf-8")
+        assert copilot.main(["evaluate", str(batch), "--target", "mini", "--output", str(out)]) == 1
+        error = json.loads(capsys.readouterr().err)["error"]
+        assert missing in error and "--target mini" in error and "joseph-copilot doctor" in error
+        assert "Windows" not in error and str(batch) not in error and not out.exists()
+
+
+def test_batch_error_hints_separate_configuration_from_storage():
+    hints = copilot._doctor()["platform_capabilities"]["batch_error_hints"]
+    config = hints["runtime configuration failed"]
+    assert "joseph-mini runtime-check" in config and "Secure shared file access unavailable" in config
+    assert "绝对路径" in config and "joseph-mini.exe" in config
+    assert "joseph-api" in config and "Windows" in config
+    storage = hints["data access failed ... OSError"]
+    assert "joseph-dal" in storage and "O_DIRECTORY" in storage and "权限" in storage
