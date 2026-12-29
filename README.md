@@ -4,6 +4,21 @@ A free entry point for evaluating financial forecasts offline: a CLI and agent
 Skills. The free path needs no private repository, subscription, vendor account
 or historical cache.
 
+## Pick a first task
+
+| Your goal | What you need | What you can check |
+|---|---|---|
+| Verify the installation | Copilot alone, offline after setup | Synthetic report with `evaluate --demo` |
+| Evaluate real forecasts | Your authorized predictions and independently sourced outcomes | [Paired report](#evaluate-your-own-forecasts), sample coverage and exclusions |
+| Review an account | A completed single-account Mini batch or the [synthetic walkthrough](skills/joseph-copilot/evaluation.md#layer-3--funded-account---target-mini) | Recorded costs, fills and account performance with `--target mini` |
+| Start with daily observations | Your authorized data and the method that generated your forecasts | [Input checklist](skills/joseph-copilot/data.md) before evaluation |
+| Explore advanced data or tick simulation | Subscription planned | Outside the free installation |
+
+No historical prices or data subscriptions are bundled. Check `doctor` and
+`evaluate --help` in your installed version before following the examples.
+The default v0.1.5 installation predates the factor CLI and ideal portfolio
+wrappers shown below. For those entries select a commit that includes them.
+
 ## Ask your agent to get started
 
 Give your agent this public repository address and a request, even if the Skill
@@ -78,8 +93,11 @@ evaluation paths.
 Where an entry writes `report.html` (paired and Mini), it is an export of the
 saved tables. The paired report includes built-in script-free SVG charts:
 monthly Rank IC bars, a cumulative Rank IC curve, a high/low group return
-comparison, a signal-vs-return scatter and a standardized time series. The saved
-tables remain the source of truth. Synthetic demo outputs carry a
+comparison, a signal-vs-return scatter and a standardized time series.
+The scatter and time series follow Mini's paired observations. A month with
+undefined Rank IC can still contain valid pairs. Mismatched model dates or
+sample counts stop the export. The saved tables remain
+the source of truth. Synthetic demo outputs carry a
 `SYNTHETIC — workflow check only` marker on every metric table. When the task
 is a research report whose conclusions depend on executed code, deliver an executed notebook
 that calls the same evaluation code and keeps its outputs; the HTML export is

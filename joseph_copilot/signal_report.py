@@ -99,12 +99,21 @@ def _generic_report(result, dates, source_sha256, labels_sha256, demo):
 
     comparisons = []
     groups = result["groups"]
-    pairs = result["signals"][["symbol", "horizon", "date", "model_id", "score"]].merge(
-        result["labels"][["symbol", "horizon", "date", "actual"]],
-        on=["symbol", "horizon", "date"], how="inner")
+    keys = ["symbol", "horizon", "date"]
+    pairs = signals[keys + ["model_id", "score"]].merge(
+        labels[keys + ["actual"]], on=keys, validate="many_to_one")
+    # Mini records both rejected observations and month-level IC diagnostics.
+    # Only the former remove rows from the joined scatter and time series.
+    if not exclusions.empty:
+        rejected = exclusions.reason.isin(["non_finite_pair", "unpaired"])
+        point = keys + ["model_id"]
+        pairs = pairs.merge(exclusions.loc[rejected, point], on=point, how="left_anti")
+    pairs = pairs.sort_values(["date", "model_id"], kind="stable")
     for (symbol, horizon), metrics in result["metrics"].groupby(["symbol", "horizon"]):
         subset = groups.loc[(groups.symbol == symbol) & (groups.horizon == horizon)]
         subset_pairs = pairs.loc[(pairs.symbol == symbol) & (pairs.horizon == horizon)]
+        if subset_pairs.model_id.value_counts().to_dict() != metrics.set_index("model_id").n.to_dict():
+            raise ValueError("图表样本与 Mini 记录不一致，请核对同一次评估的 metrics 和 exclusions。")
         expanded = "" if comparisons else " open"
         comparisons.append(f"""<details{expanded}><summary>{escape(str(symbol))}　·　{int(horizon)} 日
         ·　{len(metrics)} 个模型</summary>{_diagnostics(metrics, subset, subset_pairs, demo)}</details>""")

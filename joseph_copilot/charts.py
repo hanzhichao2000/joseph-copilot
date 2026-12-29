@@ -247,31 +247,6 @@ def _group_bars(metrics, groups, models) -> str:
     )
 
 
-def _paired_points(pairs):
-    columns = ["date", "model_id", "score", "actual"]
-    if pairs is None or pairs.empty:
-        return pairs
-    data = pairs[columns].copy()
-    for column in ("score", "actual"):
-        data[column] = data[column].astype(float)
-    return data[data.score.map(_finite) & data.actual.map(_finite)]
-
-
-def _common_points(pairs, models):
-    """Keep only dates where every model has a finite paired sample."""
-    data = _paired_points(pairs)
-    if data is None or data.empty or not models:
-        return data
-    data = data[data.model_id.isin(models)]
-    common = None
-    for model in models:
-        dates = set(data.loc[data.model_id == model, "date"])
-        common = dates if common is None else common & dates
-        if not common:
-            return data.iloc[0:0]
-    return data[data.date.isin(common)].sort_values(["date", "model_id"], kind="stable")
-
-
 def _sample_by_date(data):
     """Subsample whole dates so every model keeps points on the kept dates."""
     dates = list(dict.fromkeys(data["date"]))
@@ -291,10 +266,7 @@ def _sample_by_date(data):
     return sample, note
 
 
-def _scatter(pairs, models) -> str:
-    data = _common_points(pairs, models)
-    if data is None or data.empty:
-        return ""
+def _scatter(data, models) -> str:
     sample, note = _sample_by_date(data)
     low_x, high_x = _bounds(sample.score, include_zero=False, pad=0.08)
     low_y, high_y = _bounds(sample.actual, include_zero=True, pad=0.12)
@@ -351,12 +323,11 @@ def _zscores(values) -> list[float]:
     return [v / scale for v in scaled]
 
 
-def _timeseries(pairs, models) -> str:
-    data = _common_points(pairs, models)
-    if data is None or data.empty:
-        return ""
+def _timeseries(data, models) -> str:
     table = data.pivot(index="date", columns="model_id", values="score").sort_index()
-    actual = data.groupby("date")["actual"].mean().reindex(table.index)
+    if table.isna().any(axis=None):
+        raise ValueError("图表日期未对齐，请核对同一次评估的 metrics 和 exclusions。")
+    actual = data.drop_duplicates("date").set_index("date").actual.reindex(table.index)
     dates = list(table.index)
     if len(dates) < 2:
         return ""

@@ -166,3 +166,24 @@ def test_asset_alignment_requires_unique_labels(evaluate):
     for a, b in ((["A", "A"], ["A"]), (["A"], ["A", "A"])):
         with pytest.raises(ValueError, match="资产列"):
             evaluate(left[a], right[b])
+
+
+@pytest.mark.parametrize("message", ["Invalid ledger sequence or balance", "Other validation error"])
+def test_mini_ledger_hint_only_for_matching_rejection(tmp_path, monkeypatch, capsys, message):
+    from joseph_copilot import copilot, report
+
+    def reject(source, output):
+        raise ValueError(message)
+
+    monkeypatch.setattr(report, "write_batch_report", reject)
+    for name in ("manifest.json", "run.json"):
+        write(tmp_path / name, "{}")
+    out = tmp_path / "out"
+    assert copilot.main(["evaluate", str(tmp_path), "--target", "mini", "--output", str(out)]) == 1
+    error = json.loads(capsys.readouterr().err)["error"]
+    assert error.startswith(message)
+    if message.startswith("Invalid ledger"):
+        assert "INIT" in error and "日报" in error and "--target mini" in error
+    else:
+        assert error == message
+    assert not out.exists()

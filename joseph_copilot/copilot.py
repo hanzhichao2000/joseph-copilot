@@ -183,6 +183,12 @@ def _evaluate(args):
             raise ValueError(
                 f"Mini 评估核心依赖 joseph-mini 加载失败，请重新安装：{_install_command('mini')}\n"
                 "修复后请使用原目录和 --target mini 重试。") from exc
+        except ValueError as exc:
+            if str(exc) != "Invalid ledger sequence or balance":
+                raise
+            raise ValueError(
+                f"{exc}。请核对期初 INIT 和后续账目日期是否在日报内、入账顺序及金额是否有效。"
+                "保留原始记录，请由生成方核实后用 --target mini 重试。") from exc
     from .signal_report import render_signal_report
 
     if args.demo:
