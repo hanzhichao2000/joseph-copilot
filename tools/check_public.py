@@ -19,6 +19,7 @@ joseph_copilot/generic.py
 joseph_copilot/metrics.py
 joseph_copilot/report.py
 joseph_copilot/signal_report.py
+joseph_copilot/skill_check.py
 joseph_copilot/strategy.py
 keywords/public-boundary.txt
 pyproject.toml
@@ -38,6 +39,7 @@ tests/test_generic.py
 tests/test_imports.py
 tests/test_public_check.py
 tests/test_report_charts.py
+tests/test_skill_check.py
 tools/check_public.py
 uv.lock
 """.split())

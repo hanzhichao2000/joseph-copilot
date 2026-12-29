@@ -84,6 +84,10 @@ the source and revision. Install the four main Skill files from that same
 revision and optionally the related Skill. If automatic registration is not
 available, explain the host's manual import boundary. Verify discovery in a
 fresh session; if loading cannot be verified, report only the files prepared.
+For WorkBuddy, if supported by `doctor --help`, run `doctor --workbuddy-project .`
+from the project root. Review the warnings for user and project copies.
+Only pass `--loaded-skill` with a source path the host actually reports.
+Preserve both copies and verify the selected source after restarting.
 
 ## Self-check and demo
 
@@ -106,11 +110,14 @@ $env:COPILOT_PY = 'C:\absolute\path\to\verified\venv\Scripts\python.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Doctor failed' }
 ```
 
-Run doctor first. It reports whether the free path is usable,
+Run doctor first. It reports offline evaluation capabilities,
 the bundled `joseph-mini` core version and which optional capabilities are
 installed, without importing optional packages or printing credentials. A
 missing optional capability affects only its own operation; the free path
 still works.
+Reading an existing funded account and generating a batch are separate.
+Check `platform_capabilities.batch_generation` before proposing generation.
+With these pins, native Windows can read results but cannot generate a batch.
 
 Run the offline demo only for a requested demo, a setup check or guided setup.
 The demo verifies only the layer 1 paired path; it does not evaluate factors,

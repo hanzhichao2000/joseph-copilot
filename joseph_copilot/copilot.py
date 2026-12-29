@@ -9,6 +9,22 @@ from tempfile import TemporaryDirectory
 
 
 _RETRY_OUTPUT = "若已生成部分文件，请保留它们并指定新的 --output 目录，按原目标重试。"
+_RETRY_MINI = ("请核对结果目录。若 joseph batch 生成失败，请用当前环境的绝对路径运行 joseph-copilot doctor 查看排障提示。"
+               "取得完整结果后以 --target mini 重试。")
+
+
+def _batch_error_hints():
+    """Troubleshooting for the separate Mini producer, without reading its configuration."""
+    return {
+        "runtime configuration failed": (
+            "用生成环境中 joseph-mini 的绝对路径运行 joseph-mini runtime-check（Windows 用 joseph-mini.exe）。"
+            "若提示 Secure shared file access unavailable，"
+            "当前 joseph-api 无法安全读取共享配置（如原生 Windows），请改用 Linux 或 WSL 原生文件系统。"
+            "否则核对配置格式、必需变量和访问权限。"),
+        "data access failed ... OSError": (
+            "核对数据路径、缓存目录权限和磁盘空间。原生 Windows 上当前 joseph-dal 缓存操作可能缺少 "
+            "os.O_DIRECTORY 或 dir_fd 支持，请在 Linux 或 WSL 原生文件系统上重试生成。"),
+    }
 
 
 def _distribution_version(name):
@@ -37,13 +53,26 @@ def _module_available(name):
 
 def _doctor():
     """Report the free path and core/optional capabilities without importing optional packages."""
-    from . import generic, signal_report
-
     mini_version = _distribution_version("joseph-mini")
+    paired_ready = report_ready = False
+    if mini_version is not None:
+        from . import generic, signal_report
+
+        paired_ready = callable(generic.run)
+        report_ready = callable(signal_report.render_signal_report)
     factor_ready = _module_available("joseph_mini.experimental.factor_evaluation")
     portfolio_ready = _module_available("joseph_mini.experimental.analytics")
+    reader_ready = mini_version is not None and _module_available("joseph_mini.batch_results")
+    if mini_version is None or not _module_available("joseph_mini.batch_cli"):
+        generation, reason = "unavailable", "缺少 joseph-mini 或其 Batch 命令模块。"
+    elif sys.platform == "win32":
+        generation = "unsupported"
+        reason = ("原生 Windows 下，当前依赖的共享配置读取和缓存写入需要 POSIX 支持。"
+                  "请在 Linux 或 WSL 原生文件系统中生成，再用 --target mini 读取已有结果。")
+    else:
+        generation, reason = "unverified", "doctor 不运行 joseph batch，未验证本机生成能力。"
     capabilities = [
-        {"capability": "paired_evaluation", "layer": "signal", "available": callable(generic.run),
+        {"capability": "paired_evaluation", "layer": "signal", "available": paired_ready,
          "operations": ["evaluate --demo", "evaluate predictions.csv --labels labels.csv"]},
         {"capability": "factor_evaluation", "layer": "factor", "available": factor_ready,
          "modes": ["cross_sectional", "time_series", "event_strength"],
@@ -52,12 +81,13 @@ def _doctor():
          "methods": ["weights", "equal_weight"],
          "operations": ["Python API: joseph_copilot.strategy.evaluate_portfolio(weights, returns)",
                         "Python API: joseph_copilot.strategy.evaluate_equal_weight(eligible, levels)"]},
-        {"capability": "funded_account", "layer": "funded_account", "available": mini_version is not None,
+        {"capability": "funded_account", "layer": "funded_account", "available": reader_ready,
+         "scope": "existing_batch_only",
          "operations": ["evaluate ./batch --target mini"]},
-        {"capability": "signal_report", "available": callable(signal_report.render_signal_report),
+        {"capability": "signal_report", "available": report_ready,
          "operations": ["report.html"]},
         {"capability": "joseph-mini", "core": True, "installed": mini_version is not None,
-         "version": mini_version, "available": mini_version is not None,
+         "version": mini_version, "available": reader_ready,
          "operation": "evaluate <Mini batch 结果目录> --target mini"},
     ]
     optional = []
@@ -71,6 +101,9 @@ def _doctor():
             entry["install"] = _install_command(extra)
         optional.append(entry)
     return {"free_path": all(item["available"] for item in capabilities),
+            "free_path_scope": "offline_evaluation_only",
+            "platform_capabilities": {"platform": sys.platform, "batch_generation": generation,
+                                      "reason": reason, "batch_error_hints": _batch_error_hints()},
             "capabilities": capabilities, "optional": optional}
 
 
@@ -171,10 +204,10 @@ def _evaluate(args):
         if args.labels:
             raise ValueError("Mini batch results do not accept --labels.")
         if not args.signals.is_dir():
-            raise ValueError("Mini 目标需要 batch 目录；请修正输入后以 --target mini 重试。")
+            raise ValueError("Mini 目标需要 batch 目录。" + _RETRY_MINI)
         for name in ("run.json", "manifest.json"):
             if not (args.signals / name).is_file():
-                raise ValueError(f"Mini 目标缺少 {args.signals / name}；请修正输入后以 --target mini 重试。")
+                raise ValueError(f"Mini 目标缺少 {name}。" + _RETRY_MINI)
         try:
             from .report import write_batch_report
 
@@ -241,6 +274,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="joseph-copilot", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     doctor = commands.add_parser("doctor", help="Report the free path and core and optional capabilities")
+    doctor.add_argument("--workbuddy-project", type=Path, metavar="DIR",
+                        help="Compare project and user WorkBuddy Skill files and report local paths and hashes")
+    doctor.add_argument("--loaded-skill", type=Path, metavar="SKILL.md",
+                        help="Match a source path reported by WorkBuddy (requires --workbuddy-project)")
     evaluate = commands.add_parser(
         "evaluate", help="Write an offline report for one evaluation layer",
         description="Evaluate one of three layers: signal/factor diagnostics or funded account via the CLI; "
@@ -264,10 +301,16 @@ def main(argv=None):
                           "Supply matching labels for the same series.")
     evaluate.add_argument("--output", type=Path, help="New output directory (default demo-results or signal-results)")
     args = parser.parse_args(argv)
+    if args.command == "doctor" and args.loaded_skill and not args.workbuddy_project:
+        doctor.error("--loaded-skill requires --workbuddy-project")
     if args.command == "evaluate" and args.demo and (args.labels or args.target or args.mode):
         parser.error("--labels, --target and --mode require an external file or directory")
     try:
         info = _doctor() if args.command == "doctor" else _evaluate(args)
+        if args.command == "doctor" and args.workbuddy_project:
+            from .skill_check import check_skills
+
+            info["workbuddy"] = check_skills(args.workbuddy_project, args.loaded_skill)
     except ImportError as exc:
         detail = f"{exc}。请修复缺失的依赖，使用原输入和目标重试。"
         print(json.dumps({"error": detail}, ensure_ascii=False), file=sys.stderr)

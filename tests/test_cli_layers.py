@@ -187,3 +187,37 @@ def test_mini_ledger_hint_only_for_matching_rejection(tmp_path, monkeypatch, cap
     else:
         assert error == message
     assert not out.exists()
+
+
+@pytest.mark.parametrize(("platform", "generation"), [
+    ("win32", "unsupported"), ("linux", "unverified"), ("darwin", "unverified"),
+])
+def test_doctor_distinguishes_existing_batch_from_generation(monkeypatch, platform, generation):
+    from types import SimpleNamespace
+    from joseph_copilot import copilot
+
+    monkeypatch.setattr(copilot, "sys", SimpleNamespace(platform=platform))
+    info = copilot._doctor()
+    assert info["free_path"] is True
+    assert info["free_path_scope"] == "offline_evaluation_only"
+    account = next(item for item in info["capabilities"] if item["capability"] == "funded_account")
+    assert account["available"] is True and account["scope"] == "existing_batch_only"
+    status = info["platform_capabilities"]
+    assert status["platform"] == platform and status["batch_generation"] == generation
+    if platform == "win32":
+        assert "POSIX" in status["reason"] and "WSL" in status["reason"]
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_doctor_distinguishes_mini_install_from_reader(monkeypatch, installed):
+    from joseph_copilot import copilot
+
+    monkeypatch.setattr(copilot, "_distribution_version", lambda name: "0.6.11" if installed else None)
+    monkeypatch.setattr(copilot, "_module_available", lambda name: name != "joseph_mini.batch_results")
+    info = copilot._doctor()
+    capabilities = {item["capability"]: item for item in info["capabilities"]}
+    assert capabilities["joseph-mini"]["installed"] is installed
+    assert capabilities["funded_account"]["available"] is False
+    assert info["free_path"] is False
+    if not installed:
+        assert info["platform_capabilities"]["batch_generation"] == "unavailable"
