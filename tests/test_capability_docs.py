@@ -62,6 +62,23 @@ def test_help_and_docs_describe_the_same_entries():
     assert "covers only layer 1" in docs["readme"]
 
 
+def test_lesson_distinguishes_market_inputs_and_execution():
+    lesson = (ROOT / "skills/joseph-copilot/lesson.md").read_text(encoding="utf-8")
+    guide, steps = lesson.split("## Run the five notebooks")
+    inputs = " ".join(guide.split("## Prepare a workspace")[0].split())
+    assert "all five GEM Classic notebooks run offline on synthetic data" in inputs
+    assert "GEM_CLASSIC_PARQUET" in inputs and "GEM_CLASSIC_MANIFEST" in inputs
+    assert "local CNE data" in inputs
+
+    for market, timing, anchor in (
+        ("GEM Classic", "next session open (`next_open`)", "02–05"),
+        ("China ETF", "next session close (`next_close`)", "01"),
+    ):
+        paragraph = steps.partition(f"**{market}**")[2].partition("\n\n")[0]
+        assert timing in " ".join(paragraph.split()) and anchor in paragraph
+    assert "trace its next-close fill" not in steps
+
+
 def test_report_has_no_dead_factor_branch():
     source = (ROOT / "joseph_copilot/report.py").read_text(encoding="utf-8")
     assert "factor_evaluation" not in source

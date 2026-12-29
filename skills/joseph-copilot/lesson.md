@@ -6,14 +6,24 @@ For a fast replay summarize each stage and pause only for unresolved decisions.
 For a first lesson pause after each notebook. For a no-account demo use only
 synthetic inputs and skip credential setup.
 
-The free offline path is a smoke test, not a substitute for the five notebooks:
-`evaluate --demo` only proves that the installation and the evaluation flow
-work, and its report is labelled `SYNTHETIC — workflow check only`. The
-notebooks in "Run the five notebooks" need local historical inputs and are not
-available on the free path; if they are missing, say so and keep the lesson on
-the synthetic material below (and, optionally, the learner's own synthetic
-predictions CSV through the evaluation guide) instead of claiming the notebooks
-ran.
+With Copilot alone, `evaluate --demo` checks the installation and paired signal
+workflow. It produces a `SYNTHETIC — workflow check only` report without
+running any Pilot notebooks.
+For a walkthrough, check the selected market and data mode first.
+
+- **GEM Classic example** — With Pilot's environments set up, all five GEM
+  Classic notebooks run offline on synthetic data without a market account.
+  Use the default example settings, with historical input variables unset.
+  Select the `reference` kernel for 01–02 and the `batch` kernel for 03–05.
+- **GEM Classic history** — 01 remains a standalone example. For 02 set
+  `GEM_CLASSIC_PARQUET` to the authorized panel. For 03–05 set
+  `GEM_CLASSIC_SOURCE` and `GEM_CLASSIC_MANIFEST` for the matching source
+  and revision. Check the storage requirements for 05 before running it.
+- **China ETF** — Start with authorized local CNE data and archived distribution
+  notices. Use the CNE plugin in 03 and the same frozen inputs in 04 and 05.
+
+If a historical input or permission is missing, name it, stop that step and
+preserve the selected market and data mode. Never silently switch to a demo.
 
 ## Prepare a workspace
 
@@ -23,7 +33,8 @@ ran.
    if missing. Run doctor and the offline demo there. Time the first readable
    report and explain what the synthetic rows represent.
 2. For a China ETF request, go directly to [Pilot's China ETF guide](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/china-etf/README.md).
-   For another market, use [Pilot's market choices and environment instructions](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md) and the selected market's guide; do not assume China or GEM.
+   For GEM Classic, use [Pilot's GEM Classic guide](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/gem-classic/README.md).
+   If the market is undecided, show [Pilot's market choices and environment instructions](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md).
    Work on a local copy of the whole guide with its modules and source notes.
    Use the specified interpreter for each stage. Do not mix dependency pins
    or install Joseph into the independent environment. If a module is missing,
@@ -110,44 +121,53 @@ defines every column and validation rule.
 
 ## Run the five notebooks
 
-For a first lesson pause after each notebook and ask the learner to explain the
-same decision and the next question. For a fast replay summarize all five using
-the same rebalance, pausing only for unresolved decisions. In either mode show
-factor, ideal portfolio and funded account separately; do not turn an omitted
-or unavailable account table into a successful result.
+For a first lesson pause after each notebook and ask the learner to explain
+the decision and the next question. For a fast replay summarize each stage
+and pause only for unresolved decisions. Keep factor, ideal portfolio and
+funded account results separate.
 
 For an actual notebook run, follow the selected guide's inputs and environments,
 restart each kernel and Run All. Link the local notebook, read its outputs directly,
 point out a chart or table, explain a limitation and offer the next decision.
-Do not write substitute scoring code. The synthetic illustration above is separate:
-never prefill the real 01/02 selection with 510050 or its fabricated numbers.
-Pick one actual review decision from this run's 01 output, record its date,
-eligible funds, scores, selection and evidence, then trace that same decision
-through 02–04 only where this run's outputs support it. If a row, fill or
-comparison is absent, mark it unverified and retain the blocker; do not infer it.
+Do not write substitute scoring code or prefill a selection from the China
+illustration. Record the decision date, eligible funds, scores, target and
+supporting output. Mark missing rows, fills or comparisons unverified.
 
-1. **Strategy idea (01)** — Read the actual first decision and its information
-   cutoff from the current 01 output; ask when the order can fill. The real
-   notebook requires local historical inputs; stop if they are missing.
-2. **Independent replication (02)** — Locate that same actual decision in the
-   current 02 output and trace its next-close fill, factor, ideal return, fee,
-   shares, cash and account value where shown. Use the independent environment.
-   Record unavailable details as unverified instead of importing synthetic values.
+**China ETF** — Start with the first decision in this run's 01 output.
+Trace it through 02–04 and check the corresponding order in 05. The earliest
+fill is at the next session close (`next_close`). Ideal weights earn returns
+after that close. Check whether the submitted order filled or was cancelled.
+
+**GEM Classic** — Use 01 to explain the month-end rule with its standalone
+example. For 02–05, use the same data source and pick a decision from 02
+whose entry falls within 05's window (January–June 2010 by default).
+The earliest fill is at the next session open (`next_open`). Compare
+open-to-open reference returns, then check the order, filled quantity and
+any cancellation in 05.
+
+1. **Strategy idea (01)** — Read the decision and information cutoff from
+   this run's output. Ask when the order could first fill.
+2. **Independent replication (02)** — Use the independent environment.
+   Explain the selected target and its holding interval. Trace fees, shares,
+   cash and account value only where this lesson shows them.
 3. **DAL comparison (03)** — Trace the same actual decision through the two
    input routes where available. Compare symbols, sessions, gaps, raw prices and
    total-return levels before signals or NAV. Show the earliest mismatch and its
    effect; stop on an unresolved conflict, check mappings and revisions, and never
    shorten the window.
-4. **Joseph Mini (04)** — Explain factor ranking, ideal weights and funded
-   account separately. Compare actual signals, holdings, fills, dividends, cash,
-   fees and daily NAV only where evidence permits. Batch independently calculates
+4. **Joseph components (04)** — For GEM, compare Alpha's targets with 02.
+   For China, separate ideal weights from the Mini account. Check signals,
+   holdings, fills, dividends, cash, fees and daily NAV only where evidence
+   permits. Batch independently calculates
    decisions; do not assume equality to teaching targets. Explain benchmark,
    annualization and Copilot comparison when supported.
 5. **Joseph Batch (05)** — Follow the selected market guide's Batch replay
    setup. For China, inspect `batch.yaml`, then rerun the installed Batch from a
-   clean kernel. For GEM, follow its in-memory Batch notebook and data-rights
-   instructions; its CLI rejects this configuration because it requires an
-   output directory. Do not switch markets to work around that restriction.
+   clean kernel. For GEM, use the notebook helper to prepare the Batch inputs.
+   The base YAML alone skips this step. For historical GEM runs, follow the
+   guide's data-rights rules, set `GEM_CLASSIC_VOLATILE_DIR` to an authorized
+   private memory-backed directory outside the repository and disable autosave.
+   Keep historical outputs unsaved.
    Interpret only its funded accounts, including a comparable benchmark and
    drawdown when the run provides them. Do not claim that a particular decision
    or fill was reproduced without per-decision evidence. No efficacy claims.
