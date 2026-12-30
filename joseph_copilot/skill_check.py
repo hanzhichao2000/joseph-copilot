@@ -7,6 +7,7 @@ from pathlib import Path
 _FILES = {
     "joseph-copilot": ("SKILL.md", "data.md", "evaluation.md", "lesson.md"),
     "joseph-robustness": ("SKILL.md",),
+    "joseph-batch-preflight": ("SKILL.md",),
 }
 
 

@@ -1,5 +1,7 @@
 # From real observations to a first report
 
+For a new Mini backtest, follow [Batch configuration and DAL preflight](../joseph-batch-preflight/SKILL.md) after strategy development. Verify real data before replay.
+
 1. For a matching predictions and outcomes pair, use the [paired evaluation
    instructions](evaluation.md). Confirm source, dates, horizon and return
    definition first. No provider is required to evaluate local files.

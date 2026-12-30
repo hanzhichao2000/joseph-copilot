@@ -32,3 +32,7 @@ dev = ["pytest>=9.2.0", "pre-commit>=4.0"]
 "share/joseph-copilot/skills/joseph-robustness" = [
     "skills/joseph-robustness/SKILL.md",
 ]
+
+"share/joseph-copilot/skills/joseph-batch-preflight" = [
+    "skills/joseph-batch-preflight/SKILL.md",
+]

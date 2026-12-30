@@ -17,6 +17,7 @@ for that goal and proceed; do not ask the user to choose a path they have
 already specified. A file or output path is an input, not the goal: do not
 infer the whole task from its name or let it override the user's stated aim.
 
+- Before running a new Mini batch, use [Batch configuration and DAL preflight](../joseph-batch-preflight/SKILL.md) to verify real inputs first.
 - For learning or replicating an ETF strategy, open [the walkthrough](lesson.md)
   and reuse or ask for the learning mode before setup.
 - For evaluating local predictions, signals, labels, factor samples or a Mini
@@ -81,7 +82,7 @@ installation guide, then retry the affected step without changing the goal.
 After setup run doctor and the synthetic demo and inspect the receipt, metrics
 and report. Use the host's existing Skill installer when available and verify
 the source and revision. Install the four main Skill files from that same
-revision and optionally the related Skill. If automatic registration is not
+revision and optionally the related Skills. If automatic registration is not
 available, explain the host's manual import boundary. Verify discovery in a
 fresh session; if loading cannot be verified, report only the files prepared.
 For WorkBuddy, if supported by `doctor --help`, run `doctor --workbuddy-project .`
