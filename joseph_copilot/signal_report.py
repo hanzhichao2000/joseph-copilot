@@ -62,10 +62,15 @@ def _diagnostics(metrics, groups, pairs, demo):
         months = "<p>没有可比较的有效月份。</p>"
     comparison = "按标签给出的入场与退出区间比较收益。" if paired else "比较信号日后第一个开盘至第六个开盘的收益。"
     heading = "信号能否区分未来收益？" if paired else "01　信号能否区分未来收益？"
+    grouping = groups.attrs.get("grouping") if paired else "pooled"
+    group_note = {
+        "equal_month": "有效月份内按预测值分组，保留高低组均有数据的月份，再对月份等权平均。",
+        "pooled": "全样本按预测值分组，分别计算高低组的平均收益。",
+    }.get(grouping, "请核对计算分组收益时使用的分组方式。")
     chart_block = f"<h3>图表</h3>{flag}{charts}" if charts else ""
     return f"""<section><h2>{heading}</h2>{flag}{overview}{chart_block}
     <h3>如何读这些数字</h3><p>MAE 是预测与实际收益的平均绝对误差；方向命中率是预测与实际方向一致的比例。
-    分组收益是按预测排名分组后的平均实际收益，配对诊断先计算各月组均值再对高低组均有数据的月份等权平均；因子收益是高组减低组。</p>
+    分组收益是按预测排名分组后的平均实际收益。因子收益是高组减低组。</p>
     <h3>风险与限制</h3><p>重叠标签并非独立样本，样本范围和数据来源需要核实；合成数据仅验证流程。
     信号诊断不能证明交易表现，回放的回撤和成本基于模拟假设，不能证明实盘表现。</p>
     <p>{comparison}方向按正收益与非正收益区分。
@@ -73,7 +78,7 @@ def _diagnostics(metrics, groups, pairs, demo):
     ICIR 为月度均值除以样本标准差。表中 — 表示指标不可用。</p>
     <details><summary>逐月查看有效 Rank IC</summary>{flag}{months}</details>
     <details open><summary>因子收益 · 按信号强弱分组</summary>{flag}{buckets}
-    <p>{'有效月份内按预测值分组并计算高低组平均收益，再对月份等权平均；高减低为两组月均收益之差。' if paired else '高减低为两组平均收益之差，全样本按预测值分组。'}跨越中点的同分样本剔除。
+    <p>{group_note}跨越中点的同分样本剔除。
     收益标签可能重叠，分组只供事后分析，不能直接作为交易收益。</p></details></section>"""
 
 

@@ -4,13 +4,37 @@ A free entry point for evaluating financial forecasts offline: a CLI and agent
 Skills. The free path needs no private repository, subscription, vendor account
 or historical cache.
 
+## Start with 四宽基趋势轮动
+
+> 带我用四宽基趋势轮动学习真实历史模拟。先讲思路，再检查我已有的材料。
+
+[跟着教程从问题走到复评](skills/joseph-copilot/SKILL.md#four-etf-rotation)。
+在四只宽基 ETF 之间调整持仓时，如何分清选强的效果和退出的代价？
+先想想退出后可能避开的下跌和错过的反弹，再看账户里实际发生了什么。
+
+- 没有数据也能开始。先写下要比较的问题，列出缺少的规则和证据。不能用合成演示替代真实历史。
+- 有用户指定的授权可信工作区时，核验源码、锁定环境和数据，按工作区
+  `README.md` 读取规则和实际命令，先预检再另目录模拟。安装不附带行情或策略运行器。
+- 已有完整单账户 Mini 结果时，从原 `manifest.json` 和配置核对策略身份，用已核验的 Copilot 复评。
+  `joseph-copilot evaluate <目录>/mini --target mini --output <新目录>`
+  （替换尖括号路径）。读新目录的 `run.json` 核对区间和实例数，再看 `report.html`。
+  行情和原始账户只留本地。
+
 ## Pick a first task
+
+**Only have an idea?** Start in your own words, even without data.
+[强势 ETF 可能继续上涨，但大盘转弱时想退出](skills/joseph-copilot/SKILL.md#etf-example)
+shows how to test selection and exit separately. See the
+[capability matrix by revision and goal](skills/joseph-copilot/SKILL.md#capability-matrix)
+for Skills, required inputs, permissions, platforms, examples and recovery.
+The v0.1.5 tag ships Copilot and Robustness. Commit `66ba6578` also ships
+Batch preflight. Check the full commit because both report package version 0.1.5.
 
 | Your goal | What you need | What you can check |
 |---|---|---|
 | Verify the installation | Copilot alone, offline after setup | Synthetic report with `evaluate --demo` |
 | Evaluate real forecasts | Your authorized predictions and independently sourced outcomes | [Paired report](#evaluate-your-own-forecasts), sample coverage and exclusions |
-| Review an account | A completed single-account Mini batch or the [synthetic walkthrough](skills/joseph-copilot/evaluation.md#layer-3--funded-account---target-mini) | Recorded costs, fills and account performance with `--target mini` |
+| Review an account | A completed single-account Mini batch | Recorded costs, fills and account performance with `--target mini` |
 | Start with daily observations | Your authorized data and the method that generated your forecasts | [Input checklist](skills/joseph-copilot/data.md) before evaluation |
 | Explore advanced data or tick simulation | Subscription planned | Outside the free installation |
 
@@ -25,8 +49,9 @@ Give your agent this public repository address and a request, even if the Skill
 is not installed yet:
 
 > Install Joseph Copilot from https://github.com/hanzhichao2000/joseph-copilot
-> in an isolated environment. Follow its README and INSTALL.md, verify the
-> installation with the synthetic demo, and help me make the Skill available.
+> in an isolated environment. Select a verified full public commit containing
+> the Four ETF rotation guide. Follow INSTALL.md, check Skill discovery and
+> start the conceptual lesson. Skip the optional synthetic installation self-check.
 
 To upgrade instead, say “Upgrade my Joseph Copilot installation from this
 repository; check my current version and follow the latest INSTALL.md.” Choose
@@ -106,6 +131,11 @@ is a research report whose conclusions depend on executed code, deliver an execu
 that calls the same evaluation code and keeps its outputs; the HTML export is
 optional, and an HTML-only report is not a finished research report.
 
+With only a report, interpret the displayed results. For re-evaluation,
+obtain the complete standard Mini batch directory including `run.json`,
+`manifest.json` and referenced artifacts. See the [evidence required for
+attribution](skills/joseph-copilot/evaluation.md#account-evidence).
+
 Mini evaluation reads the single account from `configuration.accounts`, or
 from `configuration.portfolio.accounts` in historical results. Its configured
 initial capital must match the sum of the instance ledger initial balances;
@@ -152,6 +182,10 @@ use the selected full commit and isolated environment instead of that example.
 
 ## Quickstart
 
+Start with [the rotation guide](skills/joseph-copilot/SKILL.md#four-etf-rotation).
+For existing results, run doctor below, then use the Mini command above.
+The pinned v0.1.5 Skill predates this lesson.
+
 Use the absolute interpreter recorded and verified by the installation guide.
 In each new host session, verify its commit and the loaded Skill source match
 as described in the guide before running commands. Replace the example paths
@@ -164,7 +198,6 @@ macOS or Linux:
 ```sh
 export COPILOT_PY='/absolute/path/to/verified/venv/bin/python'
 "$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot doctor
-"$COPILOT_PY" -I -X utf8 -m joseph_copilot.copilot evaluate --demo --output ./demo-results
 ```
 
 Windows PowerShell:
@@ -173,11 +206,10 @@ Windows PowerShell:
 $env:COPILOT_PY = 'C:\absolute\path\to\verified\venv\Scripts\python.exe'
 & $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot doctor
 if ($LASTEXITCODE -ne 0) { throw 'Doctor failed' }
-& $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot evaluate --demo --output ./demo-results
-if ($LASTEXITCODE -ne 0) { throw 'Demo failed' }
 ```
 
-Open `./demo-results/report.html`, and read `metrics.csv` and `run.json`. The
+Only for an explicit installation self-check, replace `doctor` with
+`evaluate --demo --output ./demo-results`. Open `./demo-results/report.html`, and read `metrics.csv` and `run.json`. The
 demo data are synthetic: they verify the installation and the evaluation flow,
 not any real predictive or trading performance.
 
@@ -185,10 +217,10 @@ not any real predictive or trading performance.
 
 The Python package runs the CLI and ships the Skill files. Follow
 [INSTALL.md](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md) to install the four main Skill files from the same
-revision as the package and, optionally, the related Skill. Use the host's
+revision as the package and, optionally, the related Skills available at that revision. Use the host's
 existing installer where available. If manual import is needed, use the host's
 instructions and verify discovery in a fresh session before claiming it loaded.
-Try **teach me ETF momentum** or **Walk me through an ETF momentum backtest in
+Try **Walk me through an ETF momentum backtest in
 Jupyter** after discovery. Check that the agent opens the lesson and offers a
 learning mode.
 
@@ -197,8 +229,7 @@ For a new Mini run, select a commit containing [the Batch preflight Skill](skill
 For sensitivity and robustness, try **$joseph-robustness compare these forecasts across time splits**. The [robustness skill](skills/joseph-robustness/SKILL.md) includes a local synthetic example and explains the limits of cost and overlap checks. Install both skills so their crosslinks work.
 
 The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md)
-describes the notebook environments. Choose the synthetic lesson to practice
-without a market account. See [data access](skills/joseph-copilot/data.md)
+describes the notebook environments. Use this separate course only when requested. See [data access](skills/joseph-copilot/data.md)
 before considering historical data.
 
 ## Evaluate your own forecasts
@@ -230,6 +261,11 @@ series; they are filled from the signals. Optional `return_definition` and
 `label_version` columns may be supplied together as provenance. `available_at`
 must be blank or a timezone-qualified ISO timestamp.
 
+Empty fields and literal `NaN` are treated as missing in the two numeric
+columns below. Invalid text reports the filename, physical starting line
+(header on line 1) and column. A non-finite score leaves the other models on that
+date `unpaired`. Without common finite dates, evaluation fails.
+
 Non-finite `score` or `actual` values (`NaN`, `inf`, `-inf`) are dropped from
 scoring and listed as `non_finite_pair` rows in `exclusions.csv` rather than
 rejecting the file; non-numeric text and structural errors still fail. High/low
@@ -239,9 +275,10 @@ midpoint halves as a diagnostic option. ICIR is mean monthly IC divided by sampl
 standard deviation (`ddof=1`) when that deviation exceeds `1e-12`, else missing.
 
 When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
-file (or inside the directory). Confirm it belongs to the same series before
-relying on it. If file access is denied, the CLI explains how to restore access
-or run the free synthetic demo with a writable output directory.
+file (or inside the directory). With predictions alone, inspect the input
+without invoking automatic lookup. Get confirmation of the matching labels
+and their provenance before scoring with explicit `--labels`.
+If file access is denied, restore authorized access before retrying.
 
 ### Factor samples (layer 1, `--target factor`)
 

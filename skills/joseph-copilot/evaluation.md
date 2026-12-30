@@ -49,6 +49,11 @@ series; they are filled from the signals. Optional `return_definition` and
 `label_version` columns may be supplied together as provenance. `available_at`
 must be blank or a timezone-qualified ISO timestamp.
 
+Empty fields and literal `NaN` are treated as missing in the two numeric
+columns below. Invalid text reports the filename, physical starting line
+(header on line 1) and column. A non-finite score leaves the other models on that
+date `unpaired`. Without common finite dates, evaluation fails.
+
 Non-finite `score` or `actual` values (`NaN`, `inf`, `-inf`) are dropped before
 scoring and recorded as `non_finite_pair` rows in `exclusions.csv` (per affected
 model and date); `n`, `mae`, `hit_rate` and monthly IC use only finite pairs.
@@ -62,6 +67,11 @@ valid IC months); `joseph_copilot.generic.run(..., grouping="pooled")` is an
 explicit Python diagnostic option and leaves `rank_ic`, `monthly_ic`, `icir`,
 `hit_rate` and `mae` unchanged. ICIR is mean monthly IC divided by sample
 standard deviation (`ddof=1`) when std > `1e-12`, else missing.
+
+With predictions alone, diagnose the seven columns, keys, timestamps and
+horizons locally without calling the evaluator. Report missing outcomes and
+ask for the authorized source, series, window and return definition. Resume
+the same evaluation with explicit `--labels` after confirming alignment.
 
 When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
 file (or inside the directory). Before running it, confirm with the user that
@@ -140,6 +150,23 @@ own NAV compounding; if the user needs a CLI report, say that layer 2 is
 Python-only and offer the API path.
 
 ## Layer 3 — Funded account (`--target mini`)
+
+### Account evidence
+
+With only an HTML report or screenshot, explain visible metrics, period,
+units and warnings. Mark missing details unknown. Do not claim to have
+recomputed results or explain the cause of a gap from summary figures.
+For re-evaluation obtain the complete original single-account batch including
+both metadata files below and their referenced tables. A report export with
+its own receipt is insufficient.
+
+For cross-layer attribution, trace the same input revision, universe, dates,
+strategy version and decision times from scores through target weights to
+orders, fills, fees, cash and equity. Align return conventions and reconcile
+the ledger. Quantify only supported differences (for example, booked fees).
+If links are missing, list them and leave the residual unexplained.
+
+### Re-evaluate a batch
 
 - **Standard Mini batch directory** (`run.json` and `manifest.json`) —
   `joseph-copilot evaluate ./batch --target mini --output ./strategy-results`
