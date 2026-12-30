@@ -40,6 +40,7 @@ tests/test_evaluation_strategy.py
 tests/test_generic.py
 tests/test_imports.py
 tests/test_public_check.py
+tests/test_research_guidance.py
 tests/test_report_charts.py
 tests/test_skill_check.py
 tools/check_public.py
