@@ -243,6 +243,11 @@ series; they are filled from the signals. Optional `return_definition` and
 `label_version` columns may be supplied together as provenance. `available_at`
 must be blank or a timezone-qualified ISO timestamp.
 
+Empty fields and literal `NaN` are treated as missing in the two numeric
+columns below. Invalid text reports the filename, physical starting line
+(header on line 1) and column. A non-finite score leaves the other models on that
+date `unpaired`. Without common finite dates, evaluation fails.
+
 Non-finite `score` or `actual` values (`NaN`, `inf`, `-inf`) are dropped from
 scoring and listed as `non_finite_pair` rows in `exclusions.csv` rather than
 rejecting the file; non-numeric text and structural errors still fail. High/low

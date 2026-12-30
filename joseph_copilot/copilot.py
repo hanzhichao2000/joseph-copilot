@@ -134,7 +134,8 @@ def _external(args):
     label_digest = None
     # Evaluate the exact bytes identified by the report, even if the source changes.
     with TemporaryDirectory() as tmp:
-        snapshot = Path(tmp) / "signals.csv"
+        snapshot = Path(tmp) / "signals" / path.name
+        snapshot.parent.mkdir()
         snapshot.write_bytes(raw)
         if args.labels or directory or labels.exists():
             from .generic import run
@@ -143,7 +144,8 @@ def _external(args):
                 raise ValueError(f"Missing {labels}; provide matching labels via --labels PATH, and use neighboring labels only if the user confirms they belong to the same series.")
             label_bytes = labels.read_bytes()
             label_digest = sha256(label_bytes).hexdigest()
-            target = Path(tmp) / "labels.csv"
+            target = Path(tmp) / "labels" / labels.name
+            target.parent.mkdir()
             target.write_bytes(label_bytes)
             result = run(snapshot, target)
         else:
