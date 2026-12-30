@@ -36,3 +36,8 @@ dev = ["pytest>=9.2.0", "pre-commit>=4.0"]
 "share/joseph-copilot/skills/joseph-batch-preflight" = [
     "skills/joseph-batch-preflight/SKILL.md",
 ]
+
+[tool.capability-matrix]
+protocol = "1.0"
+profile = "copilot-format-2"
+lock_sha256 = "28abaad76a03a637ca574a62f2803db2a404b0d64a1d6970b4c696fbb0c241a8"

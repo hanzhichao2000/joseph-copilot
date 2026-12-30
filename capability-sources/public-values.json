@@ -1,0 +1,64 @@
+{
+  "dal_versions": {
+    "corporate-action": [
+      "1"
+    ],
+    "customized-data": [
+      "local-daily-v2"
+    ],
+    "execution-costs": [
+      "1"
+    ],
+    "execution-terms": [
+      "1"
+    ],
+    "future-bar": [
+      "2"
+    ],
+    "future-bar-minute": [
+      "1"
+    ],
+    "future-contract-authority": [
+      "1"
+    ],
+    "future-contract-catalog": [
+      "2"
+    ],
+    "future-member-positions": [
+      "1"
+    ],
+    "futures_open": [
+      "1"
+    ],
+    "index-constituents": [
+      "1"
+    ],
+    "security-status": [
+      "1"
+    ],
+    "spot-bar": [
+      "1"
+    ],
+    "spot-bar-minute": [
+      "1"
+    ],
+    "trading-calendar": [
+      "1"
+    ]
+  },
+  "format": 3,
+  "source_versions": {
+    "joseph-dal": [
+      {
+        "commit": "56d1c33d1999829338e1a5784f45e43d756a4989",
+        "version": "0.4.10"
+      }
+    ],
+    "joseph-mini": [
+      {
+        "commit": "d51de9b4b5844528472ba8f9540e7f87d9899215",
+        "version": "0.6.11"
+      }
+    ]
+  }
+}
