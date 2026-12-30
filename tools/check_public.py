@@ -28,6 +28,8 @@ skills/joseph-copilot/lesson.md
 skills/joseph-copilot/evaluation.md
 skills/joseph-copilot/data.md
 skills/joseph-robustness/SKILL.md
+skills/joseph-batch-preflight/SKILL.md
+tests/test_batch_preflight_skill.py
 tests/test_robustness_skill.py
 tests/test_capability_docs.py
 tests/test_cli_layers.py

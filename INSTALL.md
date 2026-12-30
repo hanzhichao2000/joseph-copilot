@@ -309,7 +309,7 @@ example, on PowerShell, if `doctor --help` lists `--workbuddy-project`, run
 & $env:COPILOT_PY -I -X utf8 -m joseph_copilot.copilot doctor --workbuddy-project .
 ```
 
-This opt-in check compares the expected files for both Skills under
+This opt-in check compares the expected files for the bundled Skills under
 `.workbuddy/skills` in the project and home directories. Keep its local
 paths and SHA-256 hashes private. Check `workbuddy.warnings` even on exit
 code zero. If either copy is incomplete or unsafe to read, a null `conflict`
@@ -352,8 +352,11 @@ PYINSTALL
 )
 ```
 
-For the optional related Skill, apply the same exclusive-copy and comparison
-checks to `joseph-robustness/SKILL.md`. On other platforms use the host's
+For optional Skills, apply the same exclusive-copy and comparison checks to
+`joseph-robustness/SKILL.md` and, on revisions that include it,
+`joseph-batch-preflight/SKILL.md`. The latter requires a newer commit than
+the default v0.1.5. Verify this extra file under the printed Skill directory
+before importing it. On other platforms use the host's
 installer or manual import instructions with the same non-overwrite rule. In
 all cases restart the host and verify the selected Skill source and discovery.
 

@@ -192,6 +192,8 @@ Try **teach me ETF momentum** or **Walk me through an ETF momentum backtest in
 Jupyter** after discovery. Check that the agent opens the lesson and offers a
 learning mode.
 
+For a new Mini run, select a commit containing [the Batch preflight Skill](skills/joseph-batch-preflight/SKILL.md) and its matching dependencies. Ask **$joseph-batch-preflight check my Batch YAML and real DAL inputs before replay**. The Skill includes a public offline fixture walkthrough. The default v0.1.5 release predates this Skill.
+
 For sensitivity and robustness, try **$joseph-robustness compare these forecasts across time splits**. The [robustness skill](skills/joseph-robustness/SKILL.md) includes a local synthetic example and explains the limits of cost and overlap checks. Install both skills so their crosslinks work.
 
 The [Pilot walkthrough](https://github.com/hanzhichao2000/joseph-pilot/blob/main/notebooks/dual-momentum/README.md)
