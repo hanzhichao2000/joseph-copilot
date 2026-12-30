@@ -6,6 +6,14 @@ or historical cache.
 
 ## Pick a first task
 
+**Only have an idea?** Start in your own words, even without data.
+[强势 ETF 可能继续上涨，但大盘转弱时想退出](skills/joseph-copilot/SKILL.md#etf-example)
+shows how to test selection and exit separately. See the
+[capability matrix by revision and goal](skills/joseph-copilot/SKILL.md#capability-matrix)
+for Skills, required inputs, permissions, platforms, examples and recovery.
+The v0.1.5 tag ships Copilot and Robustness. Commit `66ba6578` also ships
+Batch preflight. Check the full commit because both report package version 0.1.5.
+
 | Your goal | What you need | What you can check |
 |---|---|---|
 | Verify the installation | Copilot alone, offline after setup | Synthetic report with `evaluate --demo` |
@@ -106,6 +114,11 @@ is a research report whose conclusions depend on executed code, deliver an execu
 that calls the same evaluation code and keeps its outputs; the HTML export is
 optional, and an HTML-only report is not a finished research report.
 
+With only a report, interpret the displayed results. For re-evaluation,
+obtain the complete standard Mini batch directory including `run.json`,
+`manifest.json` and referenced artifacts. See the [evidence required for
+attribution](skills/joseph-copilot/evaluation.md#account-evidence).
+
 Mini evaluation reads the single account from `configuration.accounts`, or
 from `configuration.portfolio.accounts` in historical results. Its configured
 initial capital must match the sum of the instance ledger initial balances;
@@ -185,7 +198,7 @@ not any real predictive or trading performance.
 
 The Python package runs the CLI and ships the Skill files. Follow
 [INSTALL.md](https://github.com/hanzhichao2000/joseph-copilot/blob/main/INSTALL.md) to install the four main Skill files from the same
-revision as the package and, optionally, the related Skill. Use the host's
+revision as the package and, optionally, the related Skills available at that revision. Use the host's
 existing installer where available. If manual import is needed, use the host's
 instructions and verify discovery in a fresh session before claiming it loaded.
 Try **teach me ETF momentum** or **Walk me through an ETF momentum backtest in
@@ -239,8 +252,10 @@ midpoint halves as a diagnostic option. ICIR is mean monthly IC divided by sampl
 standard deviation (`ddof=1`) when that deviation exceeds `1e-12`, else missing.
 
 When `--labels` is omitted, the CLI uses a `labels.csv` next to the signals
-file (or inside the directory). Confirm it belongs to the same series before
-relying on it. If file access is denied, the CLI explains how to restore access
+file (or inside the directory). With predictions alone, inspect the input
+without invoking automatic lookup. Get confirmation of the matching labels
+and their provenance before scoring with explicit `--labels`.
+If file access is denied, the CLI explains how to restore access
 or run the free synthetic demo with a writable output directory.
 
 ### Factor samples (layer 1, `--target factor`)
