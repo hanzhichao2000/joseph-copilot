@@ -46,10 +46,51 @@ def test_matrix_matches_distribution_and_guides():
 
 def test_distinct_selection_and_exit_controls():
     selection, exit_rule = EXAMPLE.split("### 2.")
-    for term in ("待确认假设", "t+1", "t+21", "基准", "平均超额回报 ≤ 0"):
+    for term in ("待确认假设", "决策时已知", "事后标签", "基准", "平均超额回报 ≤ 0"):
         assert term in selection
     for term in ("现金", "再入场", "含费净值", "最大回撤 ≥ 无退出", "样本外", "同源证据"):
         assert term in exit_rule
     for term in ("native Windows", "Linux", "WSL", "unverified", "diagnose only",
                  "interpretation only", "run.json", "manifest.json"):
         assert term in MATRIX
+
+
+def test_rotation_is_discoverable_and_commands_match():
+    anchor = "skills/joseph-copilot/SKILL.md#four-etf-rotation"
+    lesson = SKILL.split("## Four ETF rotation\n")[1].split("## Capability matrix")[0]
+    review = "joseph-copilot evaluate <目录>/mini --target mini --output <新目录>"
+    for page in ("README.md", "INSTALL.md"):
+        guide = (ROOT / page).read_text(encoding="utf-8")
+        assert guide.index(anchor) < guide.index("--demo")
+        assert review in guide
+    assert "四宽基趋势轮动" in yaml.safe_load(SKILL.split("---", 2)[1])["description"]
+    assert SKILL.index("](#four-etf-rotation)") < SKILL.index("](lesson.md)")
+    commands = re.findall(r"```text\n(.*?)\n```", lesson, re.S)
+    assert commands == [review]
+    for term in ("用户指定", "README.md", "实际参数", "锁定环境", "预检", "正式回放",
+                 "原始 `manifest.json` 和运行配置", "区间和实例数", "逐日权益",
+                 "最长回撤日数不能证明", "未恢复", "证据不足", "report.html", "不上传", "没有数据"):
+        assert term in lesson
+    assert "--demo" not in lesson
+
+
+def test_first_lesson_stays_conceptual_without_data():
+    data = MAIN.with_name("data.md").read_text(encoding="utf-8")
+    link = "(SKILL.md#four-etf-rotation)"
+    assert data.index(link) < data.index("joseph-batch-preflight")
+    assert link in data.split("With no data,")[1].split("(lesson.md)")[0]
+    lesson = SKILL.split("## Four ETF rotation")[1].split("## Capability matrix")[0]
+    sections = [lesson, EXAMPLE]
+    for page in ("README.md", "INSTALL.md"):
+        sections.append((ROOT / page).read_text(encoding="utf-8").split("## Start with")[1].split("\n## ")[0])
+    for section in sections:
+        assert not re.search(r"\d{6}|\d+\s*(?:%|日|个交易日)|\d{4}[–-]\d{4}|--(?:variant|top|data)\b", section)
+
+
+def test_install_self_check_is_opt_in_on_both_platforms():
+    guide = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+    verify = guide.split("## Verify the candidate")[1].split("## Batch diagnostics")[0]
+    for language, guard in (("sh", 'check_demo=no\nif [ "$check_demo" = yes ]'),
+                            ("powershell", "$checkDemo = $false\nif ($checkDemo) {")):
+        block = verify.split(f"```{language}\n")[1].split("```")[0]
+        assert block.index("doctor.json") < block.index(guard) < block.index("evaluate --demo")

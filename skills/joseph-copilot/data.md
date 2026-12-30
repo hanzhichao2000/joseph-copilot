@@ -1,6 +1,11 @@
 # From real observations to a first report
 
-For a new Mini backtest, follow [Batch configuration and DAL preflight](../joseph-batch-preflight/SKILL.md) after strategy development. Verify real data before replay.
+For a first ETF lesson, start with [四宽基趋势轮动](SKILL.md#four-etf-rotation)
+even without data. Use only the user's designated, authorized and trusted
+workspace README for its rules, preflight and replay commands. With a complete
+Mini result, skip generation and go straight to [account evidence](evaluation.md#account-evidence).
+
+For a standalone Mini Batch YAML, follow [Batch configuration and DAL preflight](../joseph-batch-preflight/SKILL.md) after strategy development. Verify real data before replay.
 
 1. For a matching predictions and outcomes pair, use the [paired evaluation
    instructions](evaluation.md). Confirm source, dates, horizon and return
@@ -12,8 +17,10 @@ For a new Mini backtest, follow [Batch configuration and DAL preflight](../josep
    Reuse its documented preparation step. Never treat a price column as a
    return, make up observations or write a substitute evaluator.
 4. With no data, explain the input needed for the requested task. The package
-   includes no historical feed. For ETF lessons check the [course setup](lesson.md).
-   A synthetic installation check requires a separate request or agreement.
+   includes no historical feed. For ETF learning, start with the
+   [conceptual lesson](SKILL.md#four-etf-rotation) and list gaps. Use the
+   [course setup](lesson.md) only for an explicit course request.
+   A synthetic installation check requires a separate explicit request.
 
 For a first paired report, show the evaluated interval, observations retained
 per model, excluded rows, valid months, Rank IC and group returns from the saved
@@ -27,7 +34,7 @@ If the user has the optional `joseph-dal` extra installed, use the `joseph-dal`
 CLI for cached market-data queries; check the installed CLI's help for current
 subcommands and their options. Its core commands need a separately installed
 provider and a prepared cache. If either is missing, explain the limitation and
-ask before offering a synthetic run. Do not substitute sources automatically.
+identify the missing prerequisite. Do not substitute sources automatically.
 The free evaluation path requires no private repository installation.
 
 Before using a provider, verify the user's authorization, permitted uses,
