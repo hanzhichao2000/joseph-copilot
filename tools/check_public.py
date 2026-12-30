@@ -7,6 +7,11 @@ ALLOWED = frozenset("""
 .github/workflows/ci.yml
 .gitignore
 .pre-commit-config.yaml
+capability-matrix.json
+capability-sources/dal-capability-schemas.md
+capability-sources/manifest.json
+capability-sources/public-values.json
+capability-sources/mini-execution-capability.txt
 LICENSE
 INSTALL.md
 README.md
@@ -32,6 +37,7 @@ skills/joseph-batch-preflight/SKILL.md
 tests/test_batch_preflight_skill.py
 tests/test_robustness_skill.py
 tests/test_capability_docs.py
+tests/test_capability_public_values.py
 tests/test_cli_layers.py
 tests/test_cli.py
 tests/test_evaluate.py
@@ -43,6 +49,7 @@ tests/test_public_check.py
 tests/test_report_charts.py
 tests/test_skill_check.py
 tools/check_public.py
+tools/capability_matrix.py
 uv.lock
 """.split())
 

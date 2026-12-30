@@ -275,6 +275,36 @@ return `metrics`, `annual` and `curves` with `mode="frictionless"`. They are not
 a funded account; use `--target mini` for whole-lot fills, fees and cash
 constraints.
 
+## Locked dependency evidence summary
+
+This offline matrix describes public declarations from dependencies pinned in `uv.lock`.
+Unknown means no matching evidence is supplied here; it is not a rejection.
+The installed `doctor` reports local availability separately. A preflight is not
+proof of a fill or execution. This summary does not verify combinations.
+
+<!-- capability-matrix:start -->
+| DAL registry ID | Schema version |
+|---|---|
+| `corporate-action` | `1` |
+| `customized-data` | `local-daily-v2` |
+| `execution-costs` | `1` |
+| `execution-terms` | `1` |
+| `future-bar` | `2` |
+| `future-bar-minute` | `1` |
+| `future-contract-authority` | `1` |
+| `future-contract-catalog` | `2` |
+| `future-member-positions` | `1` |
+| `futures_open` | `1` |
+| `index-constituents` | `1` |
+| `security-status` | `1` |
+| `spot-bar` | `1` |
+| `spot-bar-minute` | `1` |
+| `trading-calendar` | `1` |
+
+DAL provider coverage and historical visibility: unknown.
+Mini checks declared inputs and the selected gateway before execution; execution verification remains unknown. Preflight does not prove a fill.
+<!-- capability-matrix:end -->
+
 ## Contributing
 
 Run `python3 -I tools/check_public.py` from the repository root after staging
@@ -282,6 +312,37 @@ changes. CI and the pre-push hook check the Git index against the explicit
 file list in that script, a 400-line limit per file (1,200 for the generated
 `uv.lock`), and the nonempty literal list in `keywords/public-boundary.txt`.
 New files require an explicit entry. Only regular UTF-8 text files are allowed.
+
+The dependency matrix is checked offline with
+`python3 -I tools/capability_matrix.py`; use `--write` to regenerate its JSON
+and marked README section. The checked-in public source snapshots are exact
+files from the commits named in `capability-sources/manifest.json`. The manifest
+accepts only the two listed public repositories and source paths, and numeric
+three-part component versions. Its source identities must match `uv.lock` and
+its SHA-256 values must match the snapshots. The `[tool.capability-matrix]`
+configuration binds the protocol, projection profile and complete lock digest.
+Changing a pin requires reviewing the public sources, hashes and extraction.
+The DAL rows describe registry schemas, not provider coverage. Mini preflight
+checks declarations and gateway hooks, not fills or execution verification.
+The checked-in snapshots and lock are sufficient offline; private evidence
+belongs in a separately controlled projection, never here. The matrix checker
+validates every row in the marked DAL source directory and the generated JSON
+and README region; it does not review other README text or all public content.
+The public file checker scans the complete Git index for allowed paths, line
+limits and configured literal terms; it does not replace semantic public review.
+On a source update, verify the upstream commit and snapshot independently, review
+all source content and extraction rules, update the manifest and configuration
+lock digest, regenerate, and review the entire candidate. For release handoff,
+record independently reviewed baseline and target manifest digests. The offline
+checker cannot authenticate an upstream commit from the snapshot and manifest;
+hash updates alone do not establish provenance. The checked-in
+`capability-sources/public-values.json` is a fixed, reviewable public value
+boundary, not a capability registry: rows may omit retired IDs but each ID and
+schema version pair must be explicitly listed, with each version list sorted
+and free of duplicates. Each component version and full commit must also match an approved pair for that component. A new version,
+including a numeric version, needs a separately reviewed policy update and
+corresponding checker digest update. The offline checker pins the policy bytes by SHA-256;
+a new source or manifest digest cannot approve new values automatically.
 
 ## License
 

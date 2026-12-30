@@ -17,6 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -I tools/check_public.py
+      - run: python3 -I tools/capability_matrix.py # Checks the pinned public value policy.
   check:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
