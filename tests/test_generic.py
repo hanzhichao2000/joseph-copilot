@@ -330,3 +330,66 @@ def test_batch_variant_full_independent_tables(batch, variant):
              ([398/400, 408/400], dates, None, "Portfolio", "as_booked", 400, 2, 2),
              ([1., 410/400], dates, None, "Portfolio", "add_back_fees", 400, 2, 2)]
     _assert_full_report(strategy.evaluate_strategy("batch"), specs, fractional=int(variant == "fractional"))
+
+
+@pytest.mark.parametrize("field", ["score", "actual"])
+@pytest.mark.parametrize("token", ["", "NaN", "inf", "+inf", "-inf"])
+def test_literal_non_finite_common_dates(tmp_path, forecasts, field, token):
+    signals, labels = forecasts
+    ref = evaluate(tmp_path / "ref", signals[signals.date != labels.date[0]], labels.iloc[1:])
+    frame = signals if field == "score" else labels
+    frame[field] = frame[field].astype(object)
+    frame.loc[0, field] = token
+    result = evaluate(tmp_path, signals, labels)
+    for key in ("metrics", "groups"):
+        pd.testing.assert_frame_equal(result[key], ref[key])
+    bad = result["exclusions"]
+    day = bad[bad.date == labels.date[0]]
+    assert dict(zip(day.model_id, day.reason)) == {
+        "NA": "non_finite_pair", "Unseen": "unpaired" if field == "score" else "non_finite_pair"
+    }
+
+
+@pytest.mark.parametrize("field", ["score", "actual"])
+@pytest.mark.parametrize("token", ["oops", "NA", "null"])
+def test_invalid_numbers_locate_source(tmp_path, forecasts, field, token):
+    signals, labels = forecasts
+    frame = signals if field == "score" else labels
+    frame[field] = frame[field].astype(object)
+    frame.loc[2, field] = token
+    filename = "signals.csv" if field == "score" else "labels.csv"
+    with pytest.raises(ValueError, match=rf"{filename} line 4, column {field}"):
+        evaluate(tmp_path, signals, labels)
+
+
+def test_grouping_explanation_matches_calculation(tmp_path, forecasts):
+    from joseph_copilot.signal_report import render_signal_report
+
+    def render(data):
+        return render_signal_report(data, demo=False, source_sha256="0" * 64)
+
+    default = evaluate(tmp_path, *forecasts)
+    assert "再对月份等权平均" in render(default)
+    pooled = run(tmp_path / "signals.csv", tmp_path / "labels.csv", grouping="pooled")
+    html = render(pooled)
+    assert "全样本按预测值分组" in html
+    assert "再对月份等权平均" not in html and "高低组均有数据的月份" not in html
+    pooled["groups"].attrs.clear()
+    assert "请核对计算分组收益" in render(pooled)
+
+
+def test_cli_locates_multiline_csv_record(tmp_path, forecasts):
+    import json
+    import subprocess
+    import sys
+
+    signals, labels = forecasts
+    labels["actual"] = labels.actual.astype(object)
+    labels.loc[1, "actual"] = "bad\nnumber"
+    signals.to_csv(tmp_path / "input.csv", index=False)
+    labels.to_csv(tmp_path / "returns.csv", index=False)
+    result = subprocess.run([sys.executable, "-m", "joseph_copilot.copilot", "evaluate",
+                             "input.csv", "--labels", "returns.csv", "--output", "out"],
+                            cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 1 and not (tmp_path / "out").exists()
+    assert "returns.csv line 3, column actual" in json.loads(result.stderr)["error"]

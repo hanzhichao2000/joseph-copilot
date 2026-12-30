@@ -11,12 +11,18 @@ _LABEL = ["date", "entry", "exit", "actual"]
 _PROVENANCE = ["return_definition", "label_version"]
 
 
-def _csv_frame(stream):
+def _csv_frame(stream, *, line_numbers=None):
     """Read rectangular CSV without inferring an index or coercing identifiers."""
     reader = csv.reader(stream, strict=True)
     try:
         header = next(reader, [])
-        rows = list(reader)
+        rows = []
+        start = reader.line_num + 1
+        for row in reader:
+            rows.append(row)
+            if line_numbers is not None:
+                line_numbers.append(start)
+                start = reader.line_num + 1
     except csv.Error as exc:
         raise ValueError(f"malformed CSV: {exc}") from exc
     if not rows or not header or len(header) != len(set(header)) or any(len(r) != len(header) for r in rows):
@@ -27,7 +33,8 @@ def _csv_frame(stream):
 # Transition adapter wrapper; external callers migrate in a later group.
 def _read(path, *, series=None):
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        data = _csv_frame(stream)
+        lines = []
+        data = _csv_frame(stream, line_numbers=lines)
     header = data.columns
     if series is None:
         columns, value = _SIGNAL, "score"
@@ -62,7 +69,19 @@ def _read(path, *, series=None):
                 bad = data.loc[mask, [field]].head(5)
                 raise ValueError(f"invalid calendar date for {field}; offending rows: "
                                  + str(bad.to_dict("index"))) from None
-    data[value] = pd.to_numeric(data[value]).astype(float)
+    # Preserve missing observations for Mini's common-date exclusion audit.
+    values = data[value].replace("NaN", "")
+    try:
+        data[value] = pd.to_numeric(values).astype(float)
+    except ValueError:
+        for line, token in zip(lines, values, strict=True):
+            try:
+                pd.to_numeric([token])
+            except ValueError:
+                raise ValueError(
+                    f"{Path(path).name} line {line}, column {value}: invalid number {token[:60]!r}"
+                ) from None
+        raise
     keys = _SERIES + ["date"]
     if series is None:
         keys.append("model_id")
@@ -116,4 +135,5 @@ def run(signals_path, labels_path, *, grouping="equal_month"):
         result[name] = _table(core[name], columns)
     for name in ("trades", "equity", "summary", "annual"):
         result[name] = pd.DataFrame()
+    result["groups"].attrs["grouping"] = grouping
     return result
