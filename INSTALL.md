@@ -23,7 +23,7 @@ PowerShell. If a prerequisite is missing, install it using your operating
 system's instructions and stop until those commands work. No administrator or
 global Python installation is needed for the steps below.
 
-The default below installs release v0.1.5 and its bundled Skills, pinned to
+The default below installs release v0.1.6 and its bundled Skills, pinned to
 its full Git commit. Newer guide or Skill features are not implied for older
 releases.
 For a different revision, replace the entire 40-character commit with the
@@ -42,8 +42,8 @@ exists, so a repeat cannot overwrite an existing installation.
 macOS or Linux (shell):
 
 ```sh
-export COPILOT_COMMIT=44be72e8dfbcb93ceddf4fb3411ee2de6b9cb937
-export COPILOT_SLOT="$HOME/copilot installs/v0.1.5-first"
+export COPILOT_COMMIT=2bd821bd6135f1dbb783c2f620287734ece3afdc
+export COPILOT_SLOT="$HOME/copilot installs/v0.1.6-first"
 export COPILOT_PY="$COPILOT_SLOT/venv/bin/python"
 (
 set -e
@@ -59,8 +59,8 @@ Windows PowerShell:
 ```powershell
 & {
 $ErrorActionPreference = 'Stop'
-$env:COPILOT_COMMIT = '44be72e8dfbcb93ceddf4fb3411ee2de6b9cb937'
-$env:COPILOT_SLOT = Join-Path $HOME 'copilot installs/v0.1.5-first'
+$env:COPILOT_COMMIT = '2bd821bd6135f1dbb783c2f620287734ece3afdc'
+$env:COPILOT_SLOT = Join-Path $HOME 'copilot installs/v0.1.6-first'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $env:COPILOT_SLOT) -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Path $env:COPILOT_SLOT -ErrorAction Stop | Out-Null
 py -3 -I -X utf8 -m venv "$env:COPILOT_SLOT/venv"
@@ -113,7 +113,7 @@ Windows PowerShell (inside the same block, keeping the `PIP_CONFIG_FILE` and
 
 `https://mirror.sjtu.edu.cn/pypi/web/simple` is an alternative mirror. The
 first install resolves the pinned Joseph dependencies from several Git
-repositories (about eight at v0.1.5) and can take several minutes (roughly
+repositories (about eight at v0.1.6) and can take several minutes (roughly
 4–5 minutes on a typical connection). If it fails, keep the failed directory
 and retry from a new candidate slot.
 
@@ -277,8 +277,9 @@ Skills and all research files unchanged.
 
 ## Batch diagnostics
 
-The default v0.1.5 release predates the extended diagnostics. Check the
-selected commit and `doctor --help` before using new options.
+The default v0.1.6 release includes the extended diagnostics. On older
+commits, check the selected commit and `doctor --help` before using new
+options.
 `free_path` covers offline evaluation. `funded_account` checks for an existing
 result reader. Neither runs `joseph batch` or verifies data access.
 
@@ -376,9 +377,9 @@ PYINSTALL
 
 For optional Skills, apply the same exclusive-copy and comparison checks to
 `joseph-robustness/SKILL.md` and, on revisions that include it,
-`joseph-batch-preflight/SKILL.md`. The latter requires a newer commit than
-the default v0.1.5. Verify this extra file under the printed Skill directory
-before importing it. On other platforms use the host's
+`joseph-batch-preflight/SKILL.md`. The latter ships in the default v0.1.6 and
+requires that commit or newer. Verify this extra file under the printed Skill
+directory before importing it. On other platforms use the host's
 installer or manual import instructions with the same non-overwrite rule. In
 all cases restart the host and verify the selected Skill source and discovery.
 
