@@ -277,8 +277,9 @@ Skills and all research files unchanged.
 
 ## Batch diagnostics
 
-The default v0.1.5 release predates the extended diagnostics. Check the
-selected commit and `doctor --help` before using new options.
+The default v0.1.6 release includes the extended diagnostics. On older
+commits, check the selected commit and `doctor --help` before using new
+options.
 `free_path` covers offline evaluation. `funded_account` checks for an existing
 result reader. Neither runs `joseph batch` or verifies data access.
 
@@ -376,9 +377,9 @@ PYINSTALL
 
 For optional Skills, apply the same exclusive-copy and comparison checks to
 `joseph-robustness/SKILL.md` and, on revisions that include it,
-`joseph-batch-preflight/SKILL.md`. The latter requires a newer commit than
-the default v0.1.5. Verify this extra file under the printed Skill directory
-before importing it. On other platforms use the host's
+`joseph-batch-preflight/SKILL.md`. The latter ships in the default v0.1.6 and
+requires that commit or newer. Verify this extra file under the printed Skill
+directory before importing it. On other platforms use the host's
 installer or manual import instructions with the same non-overwrite rule. In
 all cases restart the host and verify the selected Skill source and discovery.
 
