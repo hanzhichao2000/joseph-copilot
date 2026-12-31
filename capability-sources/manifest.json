@@ -12,12 +12,12 @@
     },
     {
       "name": "joseph-mini",
-      "version": "0.6.11",
-      "commit": "d51de9b4b5844528472ba8f9540e7f87d9899215",
+      "version": "0.6.15",
+      "commit": "b9990fb502c3422c565b700f5803c8d009816c26",
       "repository": "https://github.com/hanzhichao2000/joseph-mini.git",
       "source_path": "src/joseph_mini/trading/execution_capability.py",
       "input": "capability-sources/mini-execution-capability.txt",
-      "sha256": "4cb2bedee4a47bd7704d1e496af799cec77955fe358c45095fe449b2ea10f816"
+      "sha256": "2093567036524bfb4d71c19a3de285f2672e3625b2df2f59e2f60217318cf4ec"
     }
   ]
 }

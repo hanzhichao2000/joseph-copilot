@@ -14,7 +14,7 @@ START = "<!-- capability-matrix:start -->"
 END = "<!-- capability-matrix:end -->"
 MANIFEST = "capability-sources/manifest.json"
 POLICY = "capability-sources/public-values.json"
-POLICY_SHA256 = "4c8e91e8c20bfa435734ab0050206551bccf2b39618e32f2a115e587817df80b"
+POLICY_SHA256 = "3c16ab7628f07ccbecff686d07b75afa4cdcef9a5c457700d3739ef322427c05"
 PUBLIC_SOURCES = {
     "joseph-dal": ("https://github.com/hanzhichao2000/joseph-dal.git",
                    "docs/provider-contracts/capability-schemas.md",
