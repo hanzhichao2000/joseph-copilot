@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "joseph-copilot"
-version = "0.1.5"
+version = "0.1.6"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.11"
-dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@v0.6.11"]
+dependencies = ["pandas>=3.1.2", "numpy", "joseph-mini @ git+https://github.com/hanzhichao2000/joseph-mini.git@v0.6.15"]
 
 [project.optional-dependencies]
 dal = ["joseph-dal @ git+https://github.com/hanzhichao2000/joseph-dal.git@v0.4.10"]
@@ -40,4 +40,4 @@ dev = ["pytest>=9.2.0", "pre-commit>=4.0"]
 [tool.capability-matrix]
 protocol = "1.0"
 profile = "copilot-format-2"
-lock_sha256 = "28abaad76a03a637ca574a62f2803db2a404b0d64a1d6970b4c696fbb0c241a8"
+lock_sha256 = "d9693e4155030c24b79979b54f2f4544bb472748ac99291b57ed9fe101352cad"

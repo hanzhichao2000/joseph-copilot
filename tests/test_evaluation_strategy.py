@@ -289,7 +289,7 @@ def test_intermediate_equity_must_match_ledger_even_when_terminal_matches(batch)
 def test_ledger_running_balance_checked_between_closes(batch):
     tables = batch.instances["A"].tables
     tables["ledger"] = tables["ledger"].set_column(5, "balance_after", [[999.0, 99.0, 110.0]])
-    with pytest.raises(ValueError, match="ledger sequence"):
+    with pytest.raises(ValueError, match="Invalid ledger balance or opening amount"):
         strategy.evaluate_strategy("batch")
 
 
